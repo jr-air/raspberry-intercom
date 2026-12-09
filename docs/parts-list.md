@@ -14,7 +14,7 @@ The same data is in [parts-list.csv](parts-list.csv) for spreadsheets.
 | Room: large passive heatsink for Pi 5 (no fan) | 7 | $8.00 | $56.00 | Estimate | Raspberry Pi resellers / Amazon | Silent. Test one station for 24h first; add the official Active Cooler only if it runs above ~70C. |
 | Room: MAX98357A I2S amplifier | 7 | $6.00 | $42.00 | Estimate | Amazon / Adafruit | About 3W at 5V. Swap for a 24V class-D board if you want more volume. |
 | Room: INMP441 I2S microphone | 7 | $4.00 | $28.00 | Estimate | Amazon / AliExpress | Sits in the 15 mm frame behind the faceplate mic port. |
-| Room: slim enclosed speaker, 40 x 28 mm, max 13 mm deep | 7 | $4.00 | $28.00 | Estimate | Amazon / AliExpress | Fits the faceplate speaker frame. |
+| Room: slim enclosed speaker, 40 x 28 mm, max 12 mm deep | 7 | $4.00 | $28.00 | Estimate | Amazon / AliExpress | Fits the faceplate speaker frame. |
 | Alt room screen: Raspberry Pi Touch Display 2, 5" | 0 | $40.00 | $0.00 | Listed | [Raspberry Pi](https://raspberrypi.com/products/touch-display-2) | Cheaper, but needs a different faceplate. |
 
 ## Master ($414.90)
@@ -60,4 +60,4 @@ The same data is in [parts-list.csv](parts-list.csv) for spreadsheets.
 | Item | Qty | Unit | Total | Price basis | Where to buy | Notes |
 | --- | ---: | ---: | ---: | --- | --- | --- |
 | Faceplates: ASA filament, 1 kg | 2 | $25.00 | $50.00 | Estimate | Any filament seller | 8 bezels + back plates + door housing, printed on the Bambu H2S with chamber heating. |
-| Misc: M2.5/M3 screws, M3 heat-set inserts, ferrules, wire | 1 | $20.00 | $20.00 | Estimate | Amazon |  |
+| Misc: M2.5/M3 screws, M3 heat-set inserts, M2.5 nylon standoffs, 1 mm foam tape, ferrules, wire | 1 | $20.00 | $20.00 | Estimate | Amazon |  |

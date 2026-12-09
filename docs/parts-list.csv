@@ -5,7 +5,7 @@ Room: Raspberry Pi 5 (4GB),7,110.00,770.00,Room stations,Listed,Raspberry Pi res
 Room: large passive heatsink for Pi 5 (no fan),7,8.00,56.00,Room stations,Estimate,Raspberry Pi resellers / Amazon,,Silent. Test one station for 24h first; add the official Active Cooler only if it runs above ~70C.
 Room: MAX98357A I2S amplifier,7,6.00,42.00,Room stations,Estimate,Amazon / Adafruit,,About 3W at 5V. Swap for a 24V class-D board if you want more volume.
 Room: INMP441 I2S microphone,7,4.00,28.00,Room stations,Estimate,Amazon / AliExpress,,Sits in the 15 mm frame behind the faceplate mic port.
-"Room: slim enclosed speaker, 40 x 28 mm, max 13 mm deep",7,4.00,28.00,Room stations,Estimate,Amazon / AliExpress,,Fits the faceplate speaker frame.
+"Room: slim enclosed speaker, 40 x 28 mm, max 12 mm deep",7,4.00,28.00,Room stations,Estimate,Amazon / AliExpress,,Fits the faceplate speaker frame.
 Master: Raspberry Pi 5 (4GB),1,110.00,110.00,Master,Listed,Raspberry Pi resellers,,
 "Master screen: Raspberry Pi Touch Display 2, 10.1""",1,80.00,80.00,Master,Listed,Waveshare,https://www.waveshare.com/product/displays/lcd-oled/10.1inch-raspberry-pi-touch-display-2.htm,"161.8 x 247.3 mm, 1200x1920 portrait. Pi 5 only (uses 4 DSI lanes). Needs its own faceplate."
 "Alt master screen: Raspberry Pi Touch Display 2, 7""",0,60.00,0.00,Master,Listed,Raspberry Pi,https://raspberrypi.com/products/touch-display-2,Uses the same faceplate as the rooms.
@@ -25,6 +25,6 @@ Hub: Raspberry Pi 5 (4GB) + PSU + case + SSD,1,150.00,150.00,Hub,Estimate,Raspbe
 Power: 24V to 5V 5A buck converter,9,5.00,45.00,Power,Estimate,Amazon / AliExpress,,7 rooms + door + 1 spare (the master is powered by its Amp4 Pro). Rated for at least 30V input.
 "Power: fused distribution (fuse holders, terminal blocks)",1,15.00,15.00,Power,Estimate,Amazon / hardware store,,One fuse per station run.
 "Faceplates: ASA filament, 1 kg",2,25.00,50.00,Build,Estimate,Any filament seller,,"8 bezels + back plates + door housing, printed on the Bambu H2S with chamber heating."
-"Misc: M2.5/M3 screws, M3 heat-set inserts, ferrules, wire",1,20.00,20.00,Build,Estimate,Amazon,,
+"Misc: M2.5/M3 screws, M3 heat-set inserts, M2.5 nylon standoffs, 1 mm foam tape, ferrules, wire",1,20.00,20.00,Build,Estimate,Amazon,,
 "Alt room screen: Raspberry Pi Touch Display 2, 5""",0,40.00,0.00,Room stations,Listed,Raspberry Pi,https://raspberrypi.com/products/touch-display-2,"Cheaper, but needs a different faceplate."
 Estimated total,,,2204.90,,,,,
