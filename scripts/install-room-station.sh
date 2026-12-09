@@ -1,0 +1,562 @@
+#!/usr/bin/env bash
+# =============================================================================
+# install-room-station.sh  -  Room intercom station setup for Raspberry Pi 5
+#
+# Hardware: Raspberry Pi 5 + Raspberry Pi Touch Display 2 (7")
+#           MAX98357A I2S amp + INMP441 I2S mic (or a USB mic)
+# Software: Pi OS Lite 64-bit, cage + Chromium kiosk, PipeWire echo cancel,
+#           baresip SIP client registered to Asterisk on the hub.
+#
+# Usage (run as the normal user, e.g. pi - NOT with sudo):
+#   ./install-room-station.sh               Full install (asks room details)
+#   ./install-room-station.sh --reconfigure Change room / hostname / SIP
+#                                           extension only (use on cloned cards)
+#   ./install-room-station.sh --audio       Re-detect speaker/mic and rebuild
+#                                           the echo-cancel setup
+#   ./install-room-station.sh --status      Show what is configured / running
+#
+# After a full install the Pi reboots; a one-time service then finds the
+# speaker and mic, sets up echo cancellation and starts the intercom.
+# Progress is logged to ~/intercom-setup.log
+# =============================================================================
+set -euo pipefail
+
+SCRIPT_VERSION="1.0"
+INSTALL_PATH="/usr/local/bin/intercom-room-setup"
+CONF="$HOME/.config/intercom-room.conf"
+LOG="$HOME/intercom-setup.log"
+BOOTCFG="/boot/firmware/config.txt"
+EC_CONF="$HOME/.config/pipewire/pipewire.conf.d/60-echo-cancel.conf"
+AUDIO_DONE="$HOME/.config/intercom-room.audio-done"
+UNIT_DIR="$HOME/.config/systemd/user"
+
+# ---------- helpers ----------------------------------------------------------
+c_bold=$'\e[1m'; c_green=$'\e[32m'; c_yellow=$'\e[33m'; c_red=$'\e[31m'; c_off=$'\e[0m'
+info()  { printf '%s==>%s %s\n' "$c_green" "$c_off" "$*"; }
+warn()  { printf '%sWARNING:%s %s\n' "$c_yellow" "$c_off" "$*" >&2; }
+die()   { printf '%sERROR:%s %s\n' "$c_red" "$c_off" "$*" >&2; exit 1; }
+
+# ask "Prompt" "default"  -> prints the answer
+ask() {
+  local prompt=$1 default=${2-} reply
+  if [[ -n $default ]]; then
+    read -rp "$prompt [$default]: " reply
+    printf '%s' "${reply:-$default}"
+  else
+    read -rp "$prompt: " reply
+    printf '%s' "$reply"
+  fi
+}
+
+# yesno "Question" y|n  -> returns 0 for yes
+yesno() {
+  local prompt=$1 default=${2:-y} reply hint
+  [[ $default == y ]] && hint="Y/n" || hint="y/N"
+  read -rp "$prompt [$hint]: " reply
+  reply=${reply:-$default}
+  [[ ${reply,,} == y* ]]
+}
+
+slugify() {
+  printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-*//; s/-*$//'
+}
+
+apt_get() {
+  sudo DEBIAN_FRONTEND=noninteractive apt-get -y \
+    -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@"
+}
+
+# Install only the packages this OS release actually has.
+install_pkgs() {
+  local p avail=()
+  for p in "$@"; do
+    if apt-cache show "$p" >/dev/null 2>&1; then avail+=("$p"); else warn "Package '$p' not available, skipping"; fi
+  done
+  ((${#avail[@]})) && apt_get install "${avail[@]}"
+}
+
+load_conf() {
+  [[ -f $CONF ]] || die "No configuration found at $CONF. Run the full install first."
+  # shellcheck source=/dev/null
+  source "$CONF"
+}
+
+save_conf() {
+  mkdir -p "$(dirname "$CONF")"
+  {
+    echo "# Intercom room station settings (written by intercom-room-setup v$SCRIPT_VERSION)"
+    printf 'ROOM=%q\n'          "$ROOM"
+    printf 'STATION_HOST=%q\n'  "$STATION_HOST"
+    printf 'SIP_EXT=%q\n'       "$SIP_EXT"
+    printf 'SIP_PASS=%q\n'      "$SIP_PASS"
+    printf 'HUB_HOST=%q\n'      "$HUB_HOST"
+    printf 'DASHBOARD_URL=%q\n' "$DASHBOARD_URL"
+    printf 'ANSWERMODE=%q\n'    "$ANSWERMODE"
+    printf 'MIC_TYPE=%q\n'      "$MIC_TYPE"
+    printf 'DSI_PORT=%q\n'      "$DSI_PORT"
+    printf 'DIM_AFTER=%q\n'     "${DIM_AFTER:-120}"
+    printf 'DIM_LEVEL=%q\n'     "${DIM_LEVEL:-15}"
+  } > "$CONF"
+  chmod 600 "$CONF"
+}
+
+# ---------- questions --------------------------------------------------------
+ask_identity() {
+  local slug
+  echo
+  echo "${c_bold}Room details${c_off}"
+  while :; do
+    ROOM=$(ask "Room name (e.g. Kitchen, Bedroom 2)" "${ROOM:-}")
+    slug=$(slugify "$ROOM")
+    [[ -n $slug ]] && break
+    warn "Please enter a room name."
+  done
+
+  while :; do
+    STATION_HOST=$(ask "Hostname for this station" "intercom-$slug")
+    STATION_HOST=${STATION_HOST,,}
+    [[ $STATION_HOST =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] && break
+    warn "Use lowercase letters, numbers and dashes only (max 63 characters)."
+  done
+
+  while :; do
+    SIP_EXT=$(ask "SIP extension for this room (e.g. 201)" "${SIP_EXT:-}")
+    [[ $SIP_EXT =~ ^[0-9]{2,6}$ ]] && break
+    warn "The extension must be 2-6 digits."
+  done
+
+  while :; do
+    local p1 p2
+    read -rsp "SIP password for extension $SIP_EXT${SIP_PASS:+ (Enter keeps current)}: " p1; echo
+    if [[ -z $p1 && -n ${SIP_PASS:-} ]]; then break; fi
+    read -rsp "Repeat password: " p2; echo
+    if [[ -z $p1 ]]; then warn "Password cannot be empty."; continue; fi
+    if [[ $p1 != "$p2" ]]; then warn "Passwords do not match."; continue; fi
+    if [[ $p1 =~ [[:space:]\;\<\>\"] ]]; then warn "Password cannot contain spaces, ; < > or \"."; continue; fi
+    SIP_PASS=$p1; break
+  done
+
+  HUB_HOST=$(ask "Hub hostname or IP (Home Assistant + Asterisk)" "${HUB_HOST:-hub.local}")
+  DASHBOARD_URL=$(ask "Dashboard URL for this room" "http://$HUB_HOST:8123/room-panels/$slug")
+
+  if yesno "Auto-answer intercom calls (like the old MC602)?" "$([[ ${ANSWERMODE:-auto} == auto ]] && echo y || echo n)"; then
+    ANSWERMODE=auto
+  else
+    ANSWERMODE=manual
+  fi
+}
+
+ask_hardware() {
+  echo
+  echo "${c_bold}Hardware${c_off}"
+  if yesno "Microphone is the INMP441 on the I2S pins? (No = USB microphone)" "$([[ ${MIC_TYPE:-i2s} == i2s ]] && echo y || echo n)"; then
+    MIC_TYPE=i2s
+  else
+    MIC_TYPE=usb
+  fi
+  while :; do
+    DSI_PORT=$(ask "Display ribbon is in which Pi 5 port: 1 (DISP 1, default) or 0 (CAM/DISP 0)" "${DSI_PORT:-1}")
+    [[ $DSI_PORT == 0 || $DSI_PORT == 1 ]] && break
+  done
+}
+
+print_summary() {
+  echo
+  echo "${c_bold}Summary${c_off}"
+  echo "  Room:            $ROOM"
+  echo "  Hostname:        $STATION_HOST"
+  echo "  SIP account:     $SIP_EXT@$HUB_HOST ($ANSWERMODE answer)"
+  echo "  Dashboard:       $DASHBOARD_URL"
+  [[ -n ${MIC_TYPE:-} ]] && echo "  Mic:             $MIC_TYPE"
+  [[ -n ${DSI_PORT:-} ]] && echo "  Display port:    DISP $DSI_PORT"
+  echo
+}
+
+# ---------- configuration writers --------------------------------------------
+set_hostname() {
+  local current
+  current=$(hostname)
+  if [[ $current != "$STATION_HOST" ]]; then
+    info "Setting hostname to $STATION_HOST"
+    sudo raspi-config nonint do_hostname "$STATION_HOST"
+  fi
+}
+
+write_boot_config() {
+  info "Configuring display and audio overlays in $BOOTCFG"
+  [[ -f $BOOTCFG ]] || die "$BOOTCFG not found - is this Raspberry Pi OS (Bookworm or newer)?"
+  sudo cp -n "$BOOTCFG" "$BOOTCFG.before-intercom" || true
+  sudo sed -i '/^# >>> intercom-room/,/^# <<< intercom-room/d' "$BOOTCFG"
+  sudo sed -i 's/^dtparam=audio=on/dtparam=audio=off/' "$BOOTCFG"
+
+  local display_overlay="vc4-kms-dsi-ili9881-7inch"
+  [[ $DSI_PORT == 0 ]] && display_overlay+=",dsi0"
+  local audio_overlay="googlevoicehat-soundcard"
+  [[ $MIC_TYPE == usb ]] && audio_overlay="max98357a"
+
+  {
+    echo "# >>> intercom-room (managed by intercom-room-setup - edit with the script)"
+    echo "[all]"
+    grep -q '^dtoverlay=vc4-kms-v3d' "$BOOTCFG" || echo "dtoverlay=vc4-kms-v3d"
+    echo "dtoverlay=$display_overlay"
+    grep -q '^dtparam=audio=off' "$BOOTCFG" || echo "dtparam=audio=off"
+    echo "dtoverlay=$audio_overlay"
+    echo "# <<< intercom-room"
+  } | sudo tee -a "$BOOTCFG" >/dev/null
+}
+
+write_backlight_rule() {
+  info "Allowing screen brightness control"
+  echo 'SUBSYSTEM=="backlight", RUN+="/bin/chmod 0666 /sys/class/backlight/%k/brightness"' \
+    | sudo tee /etc/udev/rules.d/90-intercom-backlight.rules >/dev/null
+}
+
+write_kiosk() {
+  info "Setting up the full-screen dashboard (cage + Chromium)"
+  cat > "$HOME/kiosk.sh" <<'EOF'
+#!/usr/bin/env bash
+# Started by ~/.bash_profile on tty1. Settings come from intercom-room.conf.
+# shellcheck source=/dev/null
+source "$HOME/.config/intercom-room.conf"
+BROWSER=$(command -v chromium || command -v chromium-browser)
+BL=$(ls -d /sys/class/backlight/* 2>/dev/null | head -n1 || true)
+if [[ -n $BL ]] && command -v swayidle >/dev/null; then
+  MAX=$(cat "$BL/max_brightness")
+  echo "$MAX" > "$BL/brightness" 2>/dev/null || true
+  swayidle -w timeout "${DIM_AFTER:-120}" "echo ${DIM_LEVEL:-15} > $BL/brightness" \
+                 resume "echo $MAX > $BL/brightness" &
+fi
+exec "$BROWSER" --kiosk --noerrdialogs --disable-infobars --no-first-run \
+  --ozone-platform=wayland --password-store=basic \
+  --autoplay-policy=no-user-gesture-required \
+  --check-for-update-interval=31536000 \
+  "$DASHBOARD_URL"
+EOF
+  chmod +x "$HOME/kiosk.sh"
+
+  touch "$HOME/.bash_profile"
+  sed -i '/^# >>> intercom-kiosk/,/^# <<< intercom-kiosk/d' "$HOME/.bash_profile"
+  cat >> "$HOME/.bash_profile" <<'EOF'
+# >>> intercom-kiosk (managed by intercom-room-setup)
+if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
+  exec cage -s -- "$HOME/kiosk.sh"
+fi
+# <<< intercom-kiosk
+EOF
+  info "Enabling console auto-login on the screen"
+  sudo raspi-config nonint do_boot_behaviour B2
+}
+
+write_baresip_account() {
+  mkdir -p "$HOME/.baresip"
+  printf '<sip:%s@%s>;auth_pass=%s;answermode=%s;regint=600\n' \
+    "$SIP_EXT" "$HUB_HOST" "$SIP_PASS" "$ANSWERMODE" > "$HOME/.baresip/accounts"
+  chmod 600 "$HOME/.baresip/accounts"
+}
+
+write_baresip_config() {
+  info "Writing baresip (SIP intercom) configuration"
+  local moddir m
+  moddir=$(dirname "$(find /usr/lib -path '*baresip*' -name 'pulse.so' 2>/dev/null | head -n1)")
+  [[ -n $moddir && $moddir != "." ]] || die "baresip pulse module not found - did the baresip install fail?"
+
+  mkdir -p "$HOME/.baresip"
+  [[ -f $HOME/.baresip/config && ! -f $HOME/.baresip/config.orig ]] && cp "$HOME/.baresip/config" "$HOME/.baresip/config.orig"
+  {
+    echo "# Written by intercom-room-setup v$SCRIPT_VERSION"
+    echo "poll_method             epoll"
+    echo "sip_listen              0.0.0.0:5060"
+    echo "call_local_timeout      120"
+    echo "call_max_calls          4"
+    echo "audio_player            pulse,ec_sink"
+    echo "audio_source            pulse,ec_source"
+    echo "audio_alert             pulse,ec_sink"
+    echo "ausrc_srate             48000"
+    echo "auplay_srate            48000"
+    echo "module_path             $moddir"
+    for m in g722 g711 opus pulse; do
+      [[ -f $moddir/$m.so ]] && echo "module                  $m.so"
+    done
+    for m in uuid account; do
+      [[ -f $moddir/$m.so ]] && echo "module_tmp              $m.so"
+    done
+    for m in menu ctrl_tcp; do
+      [[ -f $moddir/$m.so ]] && echo "module_app              $m.so"
+    done
+    echo "ctrl_tcp_listen         127.0.0.1:4444"
+  } > "$HOME/.baresip/config"
+  write_baresip_account
+}
+
+write_user_services() {
+  info "Creating the intercom services"
+  mkdir -p "$UNIT_DIR"
+  cat > "$UNIT_DIR/baresip.service" <<'EOF'
+[Unit]
+Description=Baresip intercom client
+After=pipewire-pulse.service network-online.target
+Wants=pipewire-pulse.service
+
+[Service]
+ExecStart=/usr/bin/baresip -f %h/.baresip
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+EOF
+
+  cat > "$UNIT_DIR/intercom-finish.service" <<EOF
+[Unit]
+Description=Finish intercom audio setup (runs once after install)
+After=pipewire-pulse.service wireplumber.service
+Wants=pipewire-pulse.service wireplumber.service
+ConditionPathExists=!%h/.config/intercom-room.audio-done
+
+[Service]
+Type=oneshot
+ExecStart=$INSTALL_PATH --finish
+
+[Install]
+WantedBy=default.target
+EOF
+  rm -f "$AUDIO_DONE"
+  systemctl --user daemon-reload || true
+  systemctl --user enable baresip.service intercom-finish.service || \
+    warn "Could not enable user services now; they will be enabled after reboot if you run '$INSTALL_PATH --audio'."
+}
+
+write_hardening() {
+  info "Enabling hardware watchdog, RAM logging and automatic security updates"
+  sudo sed -i 's/^#\?RuntimeWatchdogSec=.*/RuntimeWatchdogSec=15/' /etc/systemd/system.conf
+  grep -q '^RuntimeWatchdogSec=' /etc/systemd/system.conf || \
+    echo 'RuntimeWatchdogSec=15' | sudo tee -a /etc/systemd/system.conf >/dev/null
+  sudo sed -i 's/^#\?Storage=.*/Storage=volatile/; s/^#\?RuntimeMaxUse=.*/RuntimeMaxUse=30M/' /etc/systemd/journald.conf
+  printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' \
+    | sudo tee /etc/apt/apt.conf.d/20auto-upgrades >/dev/null
+}
+
+# ---------- audio detection (runs after reboot) ------------------------------
+wait_for_pulse() {
+  local _
+  for _ in $(seq 1 60); do pactl info >/dev/null 2>&1 && return 0; sleep 2; done
+  return 1
+}
+
+detect_and_write_audio() {
+  load_conf
+  echo "---- $(date) : audio setup ----"
+  wait_for_pulse || die "PipeWire is not running (pactl info failed)."
+
+  local sink="" src=""
+  for _ in $(seq 1 30); do
+    sink=$(pactl list short sinks | awk '{print $2}' | grep '^alsa_output' | grep -vi hdmi | head -n1 || true)
+    if [[ $MIC_TYPE == usb ]]; then
+      src=$(pactl list short sources | awk '{print $2}' | grep '^alsa_input' | grep -i usb | head -n1 || true)
+    fi
+    [[ -z $src ]] && src=$(pactl list short sources | awk '{print $2}' | grep '^alsa_input' | head -n1 || true)
+    [[ -n $sink && -n $src ]] && break
+    sleep 2
+  done
+  [[ -n $sink ]] || die "No speaker found. Check the amp wiring and that 'aplay -l' lists a card."
+  [[ -n $src  ]] || die "No microphone found. Check the mic wiring and that 'arecord -l' lists a card."
+  echo "Speaker: $sink"
+  echo "Mic:     $src"
+
+  mkdir -p "$(dirname "$EC_CONF")"
+  cat > "$EC_CONF" <<EOF
+# Written by intercom-room-setup v$SCRIPT_VERSION - WebRTC echo cancellation
+context.modules = [
+  { name = libpipewire-module-echo-cancel
+    args = {
+      library.name = aec/libspa-aec-webrtc
+      node.latency = 1024/48000
+      audio.channels = 1
+      aec.args = {
+        webrtc.gain_control = true
+        webrtc.noise_suppression = true
+        webrtc.extended_filter = false
+      }
+      capture.props = {
+        node.name = "capture.ec_source"
+        target.object = "$src"
+        node.passive = true
+      }
+      source.props = {
+        node.name = "ec_source"
+        node.description = "Intercom mic (echo cancelled)"
+      }
+      sink.props = {
+        node.name = "ec_sink"
+        node.description = "Intercom speaker (echo cancelled)"
+      }
+      playback.props = {
+        node.name = "playback.ec_sink"
+        target.object = "$sink"
+        node.passive = true
+      }
+    }
+  }
+]
+EOF
+
+  systemctl --user restart pipewire pipewire-pulse wireplumber
+  wait_for_pulse || die "PipeWire did not come back after restart."
+  for _ in $(seq 1 30); do
+    pactl list short sinks | grep -q 'ec_sink' && pactl list short sources | grep -q 'ec_source' && break
+    sleep 1
+  done
+  pactl list short sinks | grep -q 'ec_sink' || die "Echo-cancel devices did not appear. See: journalctl --user -u pipewire"
+
+  pactl set-default-sink ec_sink
+  pactl set-default-source ec_source
+  pactl set-sink-volume ec_sink 90% || true
+
+  systemctl --user restart baresip.service || true
+  touch "$AUDIO_DONE"
+  echo "Audio setup complete."
+}
+
+# ---------- modes --------------------------------------------------------------
+preflight() {
+  [[ $EUID -ne 0 ]] || die "Run this as your normal user (e.g. pi), not with sudo. It will ask for sudo when needed."
+  sudo -v || die "This user needs sudo rights."
+  if ! grep -qa 'Raspberry Pi 5' /proc/device-tree/model 2>/dev/null; then
+    warn "This does not look like a Raspberry Pi 5 ($(tr -d '\0' </proc/device-tree/model 2>/dev/null || echo unknown))."
+    yesno "Continue anyway?" n || exit 1
+  fi
+}
+
+install_self() {
+  local src
+  src=$(readlink -f "${BASH_SOURCE[0]}")
+  if [[ $src != "$INSTALL_PATH" ]]; then
+    sudo install -m 0755 "$src" "$INSTALL_PATH"
+  fi
+}
+
+finish_reboot() {
+  echo
+  if yesno "Reboot now to apply everything?" y; then
+    info "Rebooting. Log: $LOG"
+    sudo reboot
+  else
+    echo "Reboot later with: sudo reboot"
+  fi
+}
+
+full_install() {
+  preflight
+  echo "${c_bold}Room intercom station installer v$SCRIPT_VERSION${c_off}"
+  if [[ -f $CONF ]]; then
+    # shellcheck source=/dev/null
+    source "$CONF"
+    echo "This station is already set up as '$ROOM' ($STATION_HOST, extension $SIP_EXT)."
+    if yesno "Only change room / hostname / SIP extension?" y; then
+      reconfigure; return
+    fi
+  fi
+
+  ask_identity
+  ask_hardware
+  print_summary
+  yesno "Install with these settings?" y || die "Cancelled - nothing was changed."
+
+  # Everything below is logged.
+  exec > >(tee -a "$LOG") 2>&1
+  echo "---- $(date) : install v$SCRIPT_VERSION ----"
+
+  install_self
+  save_conf
+
+  info "Updating the system (this can take 10+ minutes)"
+  apt_get update
+  apt_get full-upgrade
+
+  info "Installing packages"
+  install_pkgs pipewire pipewire-pulse pipewire-alsa wireplumber libspa-0.2-modules \
+               pulseaudio-utils alsa-utils cage swayidle baresip unattended-upgrades
+  # Browser: package name differs between Pi OS releases.
+  apt_get install chromium-browser || apt_get install chromium || die "Could not install Chromium."
+
+  info "Keeping audio services running without a login"
+  sudo loginctl enable-linger "$USER"
+
+  set_hostname
+  write_boot_config
+  write_backlight_rule
+  write_kiosk
+  write_baresip_config
+  write_user_services
+  write_hardening
+
+  echo
+  info "Install finished."
+  echo "After the reboot the screen shows the dashboard, and a one-time service"
+  echo "detects the speaker and mic and starts the intercom (about 1-2 minutes)."
+  echo "Check progress over SSH:  tail -f $LOG"
+  echo "Check status:             $INSTALL_PATH --status"
+  echo "Connect again with:       ssh $USER@$STATION_HOST.local"
+  finish_reboot
+}
+
+reconfigure() {
+  preflight
+  load_conf
+  local old_host=$STATION_HOST old_ext=$SIP_EXT
+  echo "Current: '$ROOM' - $STATION_HOST - extension $SIP_EXT"
+  ask_identity
+  print_summary
+  yesno "Apply these settings?" y || die "Cancelled - nothing was changed."
+
+  exec > >(tee -a "$LOG") 2>&1
+  echo "---- $(date) : reconfigure $old_host/$old_ext -> $STATION_HOST/$SIP_EXT ----"
+  save_conf
+  write_baresip_account
+  set_hostname
+
+  if yesno "Is this a cloned SD card? (regenerates SSH keys and machine ID - recommended for clones)" y; then
+    info "Regenerating SSH host keys and machine ID"
+    sudo rm -f /etc/ssh/ssh_host_*
+    sudo dpkg-reconfigure -f noninteractive openssh-server
+    sudo rm -f /etc/machine-id
+    sudo systemd-machine-id-setup
+    echo "Note: your computer will warn that the SSH host key changed. Remove the old entry with:"
+    echo "  ssh-keygen -R $old_host.local"
+  fi
+  echo "Remember to reserve this station's IP address in your router."
+  echo "If the dashboard asks for a login, sign in as this room's Home Assistant user."
+  finish_reboot
+}
+
+show_status() {
+  load_conf
+  echo "${c_bold}Station${c_off}: $ROOM - $(hostname) - extension $SIP_EXT@$HUB_HOST ($ANSWERMODE)"
+  echo "Dashboard: $DASHBOARD_URL"
+  echo
+  echo "${c_bold}Audio${c_off}"
+  if [[ -f $AUDIO_DONE ]]; then echo "  Echo-cancel setup: done"; else echo "  Echo-cancel setup: NOT done (run: $INSTALL_PATH --audio)"; fi
+  echo "  Default speaker: $(pactl get-default-sink 2>/dev/null || echo '?')"
+  echo "  Default mic:     $(pactl get-default-source 2>/dev/null || echo '?')"
+  echo
+  echo "${c_bold}Services${c_off}"
+  for s in pipewire wireplumber baresip; do
+    printf '  %-12s %s\n' "$s" "$(systemctl --user is-active "$s" 2>/dev/null || true)"
+  done
+  echo
+  echo "${c_bold}Health${c_off}"
+  echo "  $(vcgencmd measure_temp 2>/dev/null || echo 'temp: ?')   $(vcgencmd get_throttled 2>/dev/null || echo 'throttled: ?') (0x0 = good)"
+  echo
+  echo "Recent intercom log:"
+  journalctl --user -u baresip -n 8 --no-pager 2>/dev/null || true
+}
+
+case "${1:-}" in
+  ""|--install)    full_install ;;
+  --reconfigure)   reconfigure ;;
+  --finish)        exec >>"$LOG" 2>&1; detect_and_write_audio ;;
+  --audio)         exec > >(tee -a "$LOG") 2>&1; rm -f "$AUDIO_DONE"; detect_and_write_audio ;;
+  --status)        show_status ;;
+  -h|--help)       sed -n '2,22p' "${BASH_SOURCE[0]}" ;;
+  *)               die "Unknown option '$1'. Use --help." ;;
+esac

@@ -1,0 +1,4 @@
+*.stl binary
+*.f3d binary
+*.step -diff
+*.sh text eol=lf
