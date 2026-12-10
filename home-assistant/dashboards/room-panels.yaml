@@ -1,0 +1,300 @@
+# =============================================================================
+# Room panels dashboard - Raspberry Pi Touch Display 2 (7", 720 x 1280 portrait)
+#
+# How to use
+#   1. Settings > Dashboards > Add dashboard > New dashboard from scratch
+#      Title: Room panels    URL: room-panels
+#   2. Open it > pencil (edit) > three dots > Raw configuration editor
+#   3. Paste this file, then replace the example entity IDs with yours
+#      (search for "CHANGE").
+#   4. Each panel opens its own view:  https://<your-ha>/room-panels/<path>
+#      e.g. https://ha.example.com:8123/room-panels/gameroom
+#
+# Needs the helpers and scripts in home-assistant/packages/intercom.yaml.
+# Only built-in cards are used. Kiosk Mode (HACS) is optional - see bottom.
+#
+# Design rules for a wall panel
+#   - Big targets (2-row buttons), no scrolling for the essentials.
+#   - Intercom first, then the doorbell, then this room's controls.
+#   - Camera as a refreshing snapshot, not a live stream (keeps the Pi cool);
+#     tap it to open the live view.
+#   - Use a dark theme for the panel user (Profile > Theme) - easier at night
+#     and less backlight heat.
+# =============================================================================
+
+title: Room panels
+
+# Optional, needs "Kiosk Mode" from HACS: hides the header and sidebar.
+# kiosk_mode:
+#   kiosk: true
+
+views:
+  # ---------------------------------------------------------------------------
+  # GAMEROOM - copy this whole view for each room and change:
+  #   title, path, the "from_extension" number (this room's own extension),
+  #   the do-not-disturb helper, and the room entities.
+  # ---------------------------------------------------------------------------
+  - title: Gameroom
+    path: gameroom
+    type: sections
+    max_columns: 2
+    dense_section_placement: true
+    sections:
+
+      # ---- Clock, date and weather ------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: markdown
+            text_only: true
+            content: >-
+              # {{ now().strftime('%-I:%M') }}
+              {{ now().strftime('%A, %B %-d') }}
+            grid_options:
+              columns: 6
+              rows: 2
+          - type: weather-forecast
+            entity: weather.home                        # CHANGE
+            show_current: true
+            show_forecast: false
+            grid_options:
+              columns: 6
+              rows: 2
+
+      # ---- Intercom ---------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Intercom
+            heading_style: title
+            icon: mdi:phone-in-talk
+            badges:
+              - type: entity
+                entity: input_boolean.intercom_dnd_gameroom
+                show_state: true
+                color: red
+                tap_action:
+                  action: toggle
+
+          # One button per other room. "extension" = who to call,
+          # "from_extension" = this panel's own extension.
+          - type: button
+            name: Kitchen
+            icon: mdi:silverware-fork-knife
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data:
+                extension: "201"
+                from_extension: "203"                     # this room
+            grid_options:
+              columns: 4
+              rows: 2
+          - type: button
+            name: Living room
+            icon: mdi:sofa
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data:
+                extension: "202"
+                from_extension: "203"                     # this room
+            grid_options:
+              columns: 4
+              rows: 2
+          - type: button
+            name: Main bedroom
+            icon: mdi:bed-king
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data:
+                extension: "204"
+                from_extension: "203"                     # this room
+            grid_options:
+              columns: 4
+              rows: 2
+          - type: button
+            name: Bedroom 2
+            icon: mdi:bed
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data:
+                extension: "205"
+                from_extension: "203"                     # this room
+            grid_options:
+              columns: 4
+              rows: 2
+          - type: button
+            name: Bedroom 3
+            icon: mdi:bed
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data:
+                extension: "206"
+                from_extension: "203"                     # this room
+            grid_options:
+              columns: 4
+              rows: 2
+          - type: button
+            name: Office
+            icon: mdi:desk
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data:
+                extension: "207"
+                from_extension: "203"                     # this room
+            grid_options:
+              columns: 4
+              rows: 2
+          - type: button
+            name: Master station
+            icon: mdi:tablet-dashboard
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data:
+                extension: "200"
+                from_extension: "203"                     # this room
+            grid_options:
+              columns: 4
+              rows: 2
+          - type: button
+            name: Front door
+            icon: mdi:door
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data:
+                extension: "299"
+                from_extension: "203"                     # this room
+            grid_options:
+              columns: 4
+              rows: 2
+          # Whole-house announcement and hang up
+          - type: button
+            name: Call all rooms
+            icon: mdi:bullhorn
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_page_all
+              data: { from_extension: "203" }
+              confirmation:
+                text: Talk to every room?
+            grid_options:
+              columns: 6
+              rows: 2
+          - type: button
+            name: Hang up
+            icon: mdi:phone-hangup
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_hangup
+              data: { from_extension: "203" }
+            grid_options:
+              columns: 6
+              rows: 2
+
+      # ---- Front door -------------------------------------------------------
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Front door
+            heading_style: title
+            icon: mdi:doorbell-video
+          - type: picture-entity
+            entity: camera.front_door                     # CHANGE
+            camera_view: auto          # still image refreshed every ~10 s
+            show_name: false
+            show_state: false
+            tap_action:
+              action: more-info        # opens the live view
+            grid_options:
+              columns: 12
+              rows: 4
+
+      # ---- This room --------------------------------------------------------
+      - type: grid
+        cards:
+          - type: heading
+            heading: Gameroom
+            heading_style: title
+            icon: mdi:controller
+          - type: tile
+            entity: light.gameroom                        # CHANGE
+            name: Lights
+            features_position: bottom
+            features:
+              - type: light-brightness
+            grid_options:
+              columns: 12
+              rows: 2
+          - type: tile
+            entity: fan.gameroom                          # CHANGE (or delete)
+            name: Fan
+            grid_options:
+              columns: 6
+              rows: 1
+          - type: tile
+            entity: cover.gameroom_blinds                 # CHANGE (or delete)
+            name: Blinds
+            grid_options:
+              columns: 6
+              rows: 1
+          - type: tile
+            entity: climate.house                         # CHANGE
+            name: Thermostat
+            features_position: bottom
+            features:
+              - type: target-temperature
+            grid_options:
+              columns: 12
+              rows: 2
+
+      # ---- Music (Music Assistant player for this room) ---------------------
+      - type: grid
+        cards:
+          - type: heading
+            heading: Music
+            heading_style: title
+            icon: mdi:music
+          - type: media-control
+            entity: media_player.gameroom                 # CHANGE
+            grid_options:
+              columns: 12
+              rows: 3
+          - type: button
+            name: Movie time
+            icon: mdi:movie-open
+            tap_action:
+              action: perform-action
+              perform_action: scene.turn_on
+              target: { entity_id: scene.gameroom_movie } # CHANGE (or delete)
+            grid_options:
+              columns: 6
+              rows: 1
+          - type: button
+            name: All off
+            icon: mdi:power
+            tap_action:
+              action: perform-action
+              perform_action: scene.turn_on
+              target: { entity_id: scene.gameroom_off }   # CHANGE (or delete)
+            grid_options:
+              columns: 6
+              rows: 1

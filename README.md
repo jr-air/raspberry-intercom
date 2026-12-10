@@ -15,6 +15,7 @@ A replacement for an M&S Systems MC602 wired home intercom: a touch-screen Raspb
 | [`docs/room-station-install.md`](docs/room-station-install.md) | Step-by-step software install for a room station |
 | [`docs/design-notes.md`](docs/design-notes.md) | Why it is built this way: power, audio, cooling, Pi vs ESP32 |
 | [`scripts/install-room-station.sh`](scripts/install-room-station.sh) | One-shot installer for a room station |
+| [`home-assistant/`](home-assistant) | Room panel dashboard for Home Assistant, plus do-not-disturb helpers and intercom scripts |
 | [`cad/room-faceplate/`](cad/room-faceplate) | 3D-printable room faceplate (bezel, display carrier, back plate, speaker and mic retainers, electronics shelf): STL, STEP and Fusion files |
 
 ## Quick start: one room station
@@ -46,5 +47,6 @@ intercom-room-setup --audio         # re-detect speaker and mic
 | Room faceplate | Designed; test-print one before printing all seven |
 | Room install guide and script | Written; not yet tested on hardware |
 | Master faceplate | To do (needs the old master's opening and screw measurements) |
+| Room panel dashboard | Done; call buttons log only until Asterisk is set up |
 | Hub setup (Home Assistant + Asterisk dialplan) | To do |
 | Door station firmware | To do |

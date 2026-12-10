@@ -1,0 +1,102 @@
+# =============================================================================
+# Intercom helpers for the room panel dashboard
+#
+# Install: in configuration.yaml add (once)
+#   homeassistant:
+#     packages: !include_dir_named packages
+# then put this file in /config/packages/intercom.yaml and restart.
+#
+# The call scripts below only log the request for now. They get their real
+# action (asking Asterisk to connect the two extensions) when the hub's
+# Asterisk is set up - see the hub setup guide. The dashboard does not need
+# to change when that happens.
+#
+# Extensions: master 200, rooms 201-207, door 299 (change to match yours).
+# =============================================================================
+
+input_boolean:
+  # One do-not-disturb switch per room. The hub's dialplan checks it before
+  # auto-answering into that room.
+  intercom_dnd_kitchen:
+    name: Kitchen do not disturb
+    icon: mdi:bell-off
+  intercom_dnd_living_room:
+    name: Living room do not disturb
+    icon: mdi:bell-off
+  intercom_dnd_gameroom:
+    name: Gameroom do not disturb
+    icon: mdi:bell-off
+  intercom_dnd_main_bedroom:
+    name: Main bedroom do not disturb
+    icon: mdi:bell-off
+  intercom_dnd_bedroom_2:
+    name: Bedroom 2 do not disturb
+    icon: mdi:bell-off
+  intercom_dnd_bedroom_3:
+    name: Bedroom 3 do not disturb
+    icon: mdi:bell-off
+  intercom_dnd_office:
+    name: Office do not disturb
+    icon: mdi:bell-off
+
+script:
+  intercom_call:
+    alias: Intercom - call a room
+    icon: mdi:phone-in-talk
+    mode: queued
+    fields:
+      extension:
+        description: Extension to call
+        example: "201"
+        required: true
+        selector:
+          text:
+      from_extension:
+        description: Extension of the panel making the call
+        example: "203"
+        required: true
+        selector:
+          text:
+    sequence:
+      # TODO (hub setup): replace with the Asterisk originate action that rings
+      # {{ from_extension }} and connects it to {{ extension }}.
+      - action: logbook.log
+        data:
+          name: Intercom
+          message: "Call from {{ from_extension }} to {{ extension }} (not connected yet - Asterisk not set up)"
+
+  intercom_page_all:
+    alias: Intercom - talk to all rooms
+    icon: mdi:bullhorn
+    mode: single
+    fields:
+      from_extension:
+        description: Extension of the panel making the announcement
+        example: "203"
+        required: true
+        selector:
+          text:
+    sequence:
+      # TODO (hub setup): Asterisk Page() to every room not in do-not-disturb.
+      - action: logbook.log
+        data:
+          name: Intercom
+          message: "All-call from {{ from_extension }} (not connected yet - Asterisk not set up)"
+
+  intercom_hangup:
+    alias: Intercom - hang up
+    icon: mdi:phone-hangup
+    mode: single
+    fields:
+      from_extension:
+        description: Extension of the panel hanging up
+        example: "203"
+        required: true
+        selector:
+          text:
+    sequence:
+      # TODO (hub setup): hang up {{ from_extension }}'s active call in Asterisk.
+      - action: logbook.log
+        data:
+          name: Intercom
+          message: "Hang up on {{ from_extension }} (not connected yet - Asterisk not set up)"
