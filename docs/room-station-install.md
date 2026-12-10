@@ -52,6 +52,18 @@ sudo reboot
 
 5. In your router, give each station a fixed (DHCP-reserved) IP address so the hub can always find it.
 
+**Power from the buck converter.** Feed the Pi through a short USB-C power pigtail (20 AWG, 15–20 cm, VBUS and GND only) rather than the GPIO 5V pins: the USB-C input has the Pi's protection, and the Pi unplugs without rewiring. Before connecting, set the converter to 5.1–5.2V and check it at the Pi end under load.
+
+6. Tell the Pi it has a full 5A supply. A plain 5V feed can't report its capacity, so the Pi 5 assumes 3A, shows low-power warnings and limits USB to 600 mA. Add `PSU_MAX_CURRENT=5000` to the bootloader config, then reboot:
+
+```bash
+sudo rpi-eeprom-config --edit     # add the line: PSU_MAX_CURRENT=5000
+sudo reboot
+rpi-eeprom-config | grep PSU      # confirm after reboot
+```
+
+> **Warning:** only set `PSU_MAX_CURRENT=5000` when the station's 5V comes from a converter genuinely rated for 5A or more. With a weaker supply the Pi will try to draw more than it can deliver, which can cause brown-outs, SD card corruption or an overheating converter. If you're unsure, skip this step: the station still works, with harmless low-power warnings. The install script asks about this and only sets it if you confirm (change it later with `intercom-room-setup --psu`).
+
 To use the install script instead of Steps 2–7:
 
 ```bash

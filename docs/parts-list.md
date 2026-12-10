@@ -1,10 +1,10 @@
 # Parts list
 
-Estimated total: **$2,204.90** (prices checked December 2026; "Estimate" rows are approximate, "Listed" rows are list prices). Rows with Qty 0 are alternatives.
+Estimated total: **$2,225.90** (prices checked December 2026; "Estimate" rows are approximate, "Listed" rows are list prices). Rows with Qty 0 are alternatives.
 
 The same data is in [parts-list.csv](parts-list.csv) for spreadsheets.
 
-## Room stations ($1,428.00)
+## Room stations ($1,449.00)
 
 | Item | Qty | Unit | Total | Price basis | Where to buy | Notes |
 | --- | ---: | ---: | ---: | --- | --- | --- |
@@ -15,6 +15,7 @@ The same data is in [parts-list.csv](parts-list.csv) for spreadsheets.
 | Room: MAX98357A I2S amplifier | 7 | $6.00 | $42.00 | Estimate | Amazon / Adafruit | About 3W at 5V. Swap for a 24V class-D board if you want more volume. |
 | Room: INMP441 I2S microphone | 7 | $4.00 | $28.00 | Estimate | Amazon / AliExpress | Sits in the 15 mm frame behind the faceplate mic port. |
 | Room: slim enclosed speaker, 40 x 28 mm, max 12 mm deep | 7 | $4.00 | $28.00 | Estimate | Amazon / AliExpress | Fits the faceplate speaker frame. |
+| Room: USB-C power pigtail, 20 AWG, 15-20 cm | 7 | $3.00 | $21.00 | Estimate | Amazon | Buck converter to the Pi's USB-C input (VBUS + GND). Thin 24-26 AWG pigtails cause undervoltage at 3A. |
 | Alt room screen: Raspberry Pi Touch Display 2, 5" | 0 | $40.00 | $0.00 | Listed | [Raspberry Pi](https://raspberrypi.com/products/touch-display-2) | Cheaper, but needs a different faceplate. |
 
 ## Master ($414.90)

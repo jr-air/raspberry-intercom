@@ -14,6 +14,8 @@
 #   ./install-room-station.sh --audio       Re-detect speaker/mic and rebuild
 #                                           the echo-cancel setup
 #   ./install-room-station.sh --status      Show what is configured / running
+#   ./install-room-station.sh --psu         Change the 5A supply setting
+#                                           (bootloader PSU_MAX_CURRENT)
 #
 # After a full install the Pi reboots; a one-time service then finds the
 # speaker and mic, sets up echo cancellation and starts the intercom.
@@ -21,7 +23,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="1.0"
+SCRIPT_VERSION="1.1"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -94,6 +96,7 @@ save_conf() {
     printf 'ANSWERMODE=%q\n'    "$ANSWERMODE"
     printf 'MIC_TYPE=%q\n'      "$MIC_TYPE"
     printf 'DSI_PORT=%q\n'      "$DSI_PORT"
+    printf 'PSU_5A=%q\n'        "${PSU_5A:-no}"
     printf 'DIM_AFTER=%q\n'     "${DIM_AFTER:-120}"
     printf 'DIM_LEVEL=%q\n'     "${DIM_LEVEL:-15}"
   } > "$CONF"
@@ -158,6 +161,26 @@ ask_hardware() {
     DSI_PORT=$(ask "Display ribbon is in which Pi 5 port: 1 (DISP 1, default) or 0 (CAM/DISP 0)" "${DSI_PORT:-1}")
     [[ $DSI_PORT == 0 || $DSI_PORT == 1 ]] && break
   done
+
+  ask_psu
+}
+
+ask_psu() {
+  echo
+  echo "${c_bold}Power supply limit (PSU_MAX_CURRENT=5000)${c_off}"
+  echo "A plain 5V feed (buck converter + USB-C pigtail or GPIO pins) cannot tell the"
+  echo "Pi 5 how much current it can supply, so the Pi assumes 3A, shows low-power"
+  echo "warnings and limits its USB ports to 600 mA. Setting PSU_MAX_CURRENT=5000 in"
+  echo "the bootloader tells the Pi it has a full 5A supply."
+  echo "${c_yellow}WARNING:${c_off} only say yes if this station's 5V comes from a converter really"
+  echo "rated for 5A or more, set to 5.1-5.2V. With a weaker supply the Pi will draw"
+  echo "more than it can give, and can brown out, corrupt the SD card or overheat the"
+  echo "converter. If unsure, say no - the station still works, with harmless warnings."
+  if yesno "Is this station powered by a 5A (or larger) 5V supply?" "$([[ ${PSU_5A:-no} == yes ]] && echo y || echo n)"; then
+    PSU_5A=yes
+  else
+    PSU_5A=no
+  fi
 }
 
 print_summary() {
@@ -169,7 +192,32 @@ print_summary() {
   echo "  Dashboard:       $DASHBOARD_URL"
   [[ -n ${MIC_TYPE:-} ]] && echo "  Mic:             $MIC_TYPE"
   [[ -n ${DSI_PORT:-} ]] && echo "  Display port:    DISP $DSI_PORT"
+  [[ -n ${PSU_5A:-} ]] && echo "  5A supply:       $PSU_5A$([[ ${PSU_5A:-} == yes ]] && echo ' (PSU_MAX_CURRENT=5000 will be set)')"
   echo
+}
+
+write_psu_limit() {
+  local cfg
+  cfg=$(mktemp)
+  if ! rpi-eeprom-config > "$cfg" 2>/dev/null; then
+    warn "Could not read the bootloader config (rpi-eeprom-config). PSU_MAX_CURRENT not changed."
+    rm -f "$cfg"; return 0
+  fi
+  if [[ ${PSU_5A:-no} == yes ]]; then
+    if grep -q '^PSU_MAX_CURRENT=5000$' "$cfg"; then
+      info "PSU_MAX_CURRENT=5000 already set"
+    else
+      info "Setting PSU_MAX_CURRENT=5000 in the bootloader (applies at next reboot)"
+      sed -i '/^PSU_MAX_CURRENT=/d' "$cfg"
+      echo 'PSU_MAX_CURRENT=5000' >> "$cfg"
+      sudo rpi-eeprom-config --apply "$cfg" || warn "Could not apply the bootloader config."
+    fi
+  elif grep -q '^PSU_MAX_CURRENT=' "$cfg"; then
+    info "Removing PSU_MAX_CURRENT from the bootloader (applies at next reboot)"
+    sed -i '/^PSU_MAX_CURRENT=/d' "$cfg"
+    sudo rpi-eeprom-config --apply "$cfg" || warn "Could not apply the bootloader config."
+  fi
+  rm -f "$cfg"
 }
 
 # ---------- configuration writers --------------------------------------------
@@ -489,6 +537,7 @@ full_install() {
   write_baresip_config
   write_user_services
   write_hardening
+  write_psu_limit
 
   echo
   info "Install finished."
@@ -546,6 +595,7 @@ show_status() {
   echo
   echo "${c_bold}Health${c_off}"
   echo "  $(vcgencmd measure_temp 2>/dev/null || echo 'temp: ?')   $(vcgencmd get_throttled 2>/dev/null || echo 'throttled: ?') (0x0 = good)"
+  echo "  Bootloader PSU_MAX_CURRENT: $(rpi-eeprom-config 2>/dev/null | sed -n 's/^PSU_MAX_CURRENT=//p' | grep . || echo 'not set (Pi assumes 3A)')"
   echo
   echo "Recent intercom log:"
   journalctl --user -u baresip -n 8 --no-pager 2>/dev/null || true
@@ -557,6 +607,10 @@ case "${1:-}" in
   --finish)        exec >>"$LOG" 2>&1; detect_and_write_audio ;;
   --audio)         exec > >(tee -a "$LOG") 2>&1; rm -f "$AUDIO_DONE"; detect_and_write_audio ;;
   --status)        show_status ;;
-  -h|--help)       sed -n '2,22p' "${BASH_SOURCE[0]}" ;;
+  --psu)           preflight; load_conf
+                   PSU_5A=""; ask_psu; save_conf
+                   exec > >(tee -a "$LOG") 2>&1; write_psu_limit
+                   echo "Reboot to apply: sudo reboot" ;;
+  -h|--help)       sed -n '2,23p' "${BASH_SOURCE[0]}" ;;
   *)               die "Unknown option '$1'. Use --help." ;;
 esac

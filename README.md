@@ -11,7 +11,7 @@ A replacement for an M&S Systems MC602 wired home intercom: a touch-screen Raspb
 
 | Path | Contents |
 | --- | --- |
-| [`docs/parts-list.md`](docs/parts-list.md) / [`.csv`](docs/parts-list.csv) | Full parts list with prices (about $2,205 total) |
+| [`docs/parts-list.md`](docs/parts-list.md) / [`.csv`](docs/parts-list.csv) | Full parts list with prices (about $2,226 total) |
 | [`docs/room-station-install.md`](docs/room-station-install.md) | Step-by-step software install for a room station |
 | [`docs/design-notes.md`](docs/design-notes.md) | Why it is built this way: power, audio, cooling, Pi vs ESP32 |
 | [`scripts/install-room-station.sh`](scripts/install-room-station.sh) | One-shot installer for a room station |
