@@ -26,6 +26,6 @@ Hub: Raspberry Pi 5 (4GB) + PSU + case + SSD,1,150.00,150.00,Hub,Estimate,Raspbe
 Power: 24V to 5V 5A buck converter,9,5.00,45.00,Power,Estimate,Amazon / AliExpress,,7 rooms + door + 1 spare (the master is powered by its Amp4 Pro). Rated for at least 30V input.
 "Power: fused distribution (fuse holders, terminal blocks)",1,15.00,15.00,Power,Estimate,Amazon / hardware store,,One fuse per station run.
 "Faceplates: ASA filament, 1 kg",2,25.00,50.00,Build,Estimate,Any filament seller,,"8 bezels + back plates + door housing, printed on the Bambu H2S with chamber heating."
-"Misc: M2.5/M3 screws, M3 heat-set inserts, M2.5 nylon standoffs, 1 mm foam tape, ferrules, wire",1,20.00,20.00,Build,Estimate,Amazon,,
+"Misc: M2.5 x 5 and M3 x 6/8 screws, M3 heat-set inserts (8 per room), M2.5 nylon standoffs, foam tape, ferrules, wire",1,20.00,20.00,Build,Estimate,Amazon,,
 "Alt room screen: Raspberry Pi Touch Display 2, 5""",0,40.00,0.00,Room stations,Listed,Raspberry Pi,https://raspberrypi.com/products/touch-display-2,"Cheaper, but needs a different faceplate."
 Estimated total,,,2225.90,,,,,

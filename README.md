@@ -15,7 +15,7 @@ A replacement for an M&S Systems MC602 wired home intercom: a touch-screen Raspb
 | [`docs/room-station-install.md`](docs/room-station-install.md) | Step-by-step software install for a room station |
 | [`docs/design-notes.md`](docs/design-notes.md) | Why it is built this way: power, audio, cooling, Pi vs ESP32 |
 | [`scripts/install-room-station.sh`](scripts/install-room-station.sh) | One-shot installer for a room station |
-| [`cad/room-faceplate/`](cad/room-faceplate) | 3D-printable room faceplate (bezel, back plate, speaker and mic retainers, electronics shelf): STL, STEP and Fusion files |
+| [`cad/room-faceplate/`](cad/room-faceplate) | 3D-printable room faceplate (bezel, display carrier, back plate, speaker and mic retainers, electronics shelf): STL, STEP and Fusion files |
 
 ## Quick start: one room station
 

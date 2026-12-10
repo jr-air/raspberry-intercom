@@ -1,10 +1,11 @@
 # Room faceplate (Raspberry Pi Touch Display 2, 7")
 
-Five printed parts replace an M&S MC602 room station plate. They hold a 7" Touch Display 2 in portrait, with the Pi 5 and the small boards inside the wall box.
+Six printed parts replace an M&S MC602 room station plate. They hold a 7" Touch Display 2 in portrait, with the Pi 5 and the small boards inside the wall box. The design was checked for collisions against Raspberry Pi's official Touch Display 2 STEP model (RP-009154-DD-2).
 
 | File | What it is | Print |
 | --- | --- | --- |
-| `room-front-bezel.stl` | Front bezel, 155 × 248 × 20 mm, with display snap clips, speaker posts and mic pocket | Face-down on textured PEI |
+| `room-front-bezel.stl` | Front bezel, 155 × 248 × 20 mm, with carrier posts, speaker posts and mic pocket | Face-down on textured PEI |
+| `room-display-carrier.stl` | Rigid frame that screws to the display's four mounting tabs and to the bezel, 142 × 147 × 4 mm | Flat |
 | `room-wall-back-plate.stl` | Back plate, 149.4 × 242.4 × 12 mm. Screws to the wall box | Flat, wall side down |
 | `room-speaker-retainer.stl` | Clip-in bar that holds the speaker, 66 × 10 × 11.6 mm | Bar flat, arms up |
 | `room-mic-retainer.stl` | U-shaped clip that holds the mic board, 14.8 × 14.8 × 1.6 mm | Flat |
@@ -16,37 +17,53 @@ Five printed parts replace an M&S MC602 room station plate. They hold a 7" Touch
 
 | Part | Held by |
 | --- | --- |
-| 7" display | Four snap clips on the bezel's display frame catch the panel's back edge, holding it against the inside of the bezel's front face. A 5 mm frame stops it shifting sideways. Once installed, a pad on the back plate supports it from behind. Put 0.5–1 mm foam tape on the pad to stop rattles. To remove the display, pry the clips outward with a thin screwdriver. |
-| Pi 5 | Screwed to the posts on the back of the display with the display's M2.5 screws. It sits in the wall box through the back plate's 108 × 146 mm cutout. |
+| 7" display | The display's four M2.5 mounting tabs (70.7 × 140 mm apart, on the back pan) are screwed to the **display carrier** with 4 × M2.5 screws. The carrier is screwed to four posts on the bezel with 4 × M3 screws into M3 heat-set inserts. The glass sits flush against the inside of the bezel's front face, so the display cannot move forward or back when the touchscreen is pressed. A 0.7 mm locating frame around the glass edge centres it. |
+| Pi 5 | Screwed to the display's own Pi standoffs as Raspberry Pi intends. It sits in the wall box through the back plate's 108 × 146 mm cutout. |
 | Speaker (≤ 40 × 28 × 12 mm) | Sits in its frame behind the grille. The speaker retainer bar presses on its back, and the bar's two hooks click into recesses in posts on the bezel. Put foam between the bar and a shallower speaker to take up the gap. |
-| Mic board (INMP441, ≤ 14.8 mm square) | Sits in a pocket behind the mic port, sound hole facing the port. The U-shaped mic retainer snaps in behind it past two small bumps; the open side of the U lets the header pins and wires out. |
-| Amp + buck converter | Mount on the electronics shelf, which hangs into the top of the wall box. The shelf has a 5 mm grid of 2.7 mm holes for M2.5 nylon standoffs, small screws or zip ties. Fix it to the back plate with two M3 × 6 screws into M3 heat-set inserts on the back plate's wall side. |
+| Mic board (INMP441, ≤ 14.8 mm square) | Sits in a pocket behind the mic port, sound hole facing the port. The U-shaped mic retainer snaps in behind it past two small bumps; the open side lets the header pins and wires out. |
+| Amp + buck converter | Mount on the electronics shelf, which hangs into the top of the wall box. The shelf has a 5 mm grid of 2.7 mm holes for M2.5 nylon standoffs, small screws or zip ties. It fixes to the back plate with two M3 × 6 screws into M3 heat-set inserts in small bosses. |
 | Bezel | Slides over the back plate and is fixed with two M3 screws through its bottom edge into M3 heat-set inserts in the back plate bosses. |
+
+## Hardware per room
+
+| Item | Qty |
+| --- | --- |
+| M3 heat-set inserts (M3 × 5–6 mm long) | 8 (4 carrier posts, 2 bezel bosses, 2 shelf bosses) |
+| M2.5 × 5 mm screws, display tabs to carrier (pan or button head) | 4 |
+| M3 × 8 mm button-head screws, carrier to bezel posts | 4 |
+| M3 × 8 mm screws, bezel bottom edge | 2 |
+| M3 × 6 mm screws, shelf | 2 |
+
+Screw heads on the carrier sit in 2.5 mm counterbores so they clear the back plate.
 
 ## Assembly order
 
-1. Press M3 heat-set inserts into the two bottom bosses and the two shelf holes on the back plate (iron at about 230–250 °C).
-2. Screw the electronics shelf to the back plate, then mount the amp and buck converter on it.
-3. Fit the speaker and click the speaker retainer in. Fit the mic board and snap the mic retainer in.
-4. Mount the Pi 5 on the display, connect the ribbon, power and audio wiring, then press the display into the bezel until all four clips click.
-5. Screw the back plate to the wall box (holes 167 mm apart), feeding the Pi and cables through the cutout.
-6. Slide the bezel over the back plate and fit the two M3 screws in the bottom edge.
+1. Press the M3 heat-set inserts into the four bezel carrier posts, the two back plate bottom bosses and the two shelf bosses (iron at about 230–250 °C).
+2. Screw the carrier to the display's four mounting tabs (M2.5 × 5).
+3. Mount the Pi 5 on the display's standoffs, connect the ribbon, power and audio wiring.
+4. Lay the display face-down into the bezel and screw the carrier to the four posts (M3 × 8).
+5. Fit the speaker and click the speaker retainer in. Fit the mic board and snap the mic retainer in.
+6. Screw the electronics shelf to the back plate, then mount the amp and buck converter on it.
+7. Screw the back plate to the wall box (holes 167 mm apart), feeding cables through the cutout.
+8. Slide the bezel over the back plate and fit the two M3 screws in the bottom edge.
 
 ## Fits
 
 - Wall box opening 120 W × 158 H × 80 D mm; old plate 151 × 202 mm, fully covered. Sticks out 20 mm from the wall.
-- Display outline 120.24 × 189.32 × 8.55 mm behind an 89 × 157 mm window.
-- Wall-box screw holes are counterbored so the screw heads clear the display.
+- The display's outer edge beyond the back pan is only the 0.7 mm cover glass; the bezel does not clamp it there.
+- Display window 89 × 157 mm, centred on the LCD (8.6 mm below the glass centre line, measured from the STEP model).
+- Display orientation: the glass edge with the wider black border (top of the STEP model) is at the top. If the picture appears upside-down, rotate it in software.
+- Wall-box screw holes are counterbored so the screw heads clear the carrier.
 
 ## Check on the first print
 
-- The window assumes the display's active area is centred on the panel.
-- The display's rear posts and connectors must fall inside the back plate cutout.
-- Your speaker and mic board must fit their frames, and the clips should snap without cracking. If a clip is too stiff or too loose, tell Claude the measurement and it can be adjusted.
+- The carrier screws pull the display snugly against the bezel without rocking.
+- Your speaker and mic board fit their frames, and the retainers snap in without cracking.
+- If anything is too tight or too loose, report the measurement and the design can be adjusted.
 
 ## Printing (Bambu Lab H2S)
 
-- ASA with chamber heating (Bambu ASA profile) for all parts; PETG also works for the hidden back plate, shelf and retainers.
+- ASA with chamber heating (Bambu ASA profile) for all parts; PETG also works for the hidden back plate, carrier, shelf and retainers.
 - Two bezels fit per 340 × 320 mm plate.
 - Let parts cool in the closed chamber before removing them to avoid warping.
-- Print the snap parts with at least 4 walls so the clips are solid.
+- At least 4 walls on the retainers and carrier so the clips and screw holes are solid.
