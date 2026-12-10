@@ -249,6 +249,8 @@ nano ~/kiosk.sh
 BL=$(ls -d /sys/class/backlight/* | head -n1)
 MAX=$(cat "$BL/max_brightness")
 swayidle -w timeout 120 "echo 15 > $BL/brightness" resume "echo $MAX > $BL/brightness" &
+# Clear a stale profile lock left by a hostname change, a cloned card or a power cut
+rm -f "$HOME/.config/chromium/Singleton"*
 exec chromium --kiosk --noerrdialogs --disable-infobars --no-first-run \
   --ozone-platform=wayland --autoplay-policy=no-user-gesture-required \
   --check-for-update-interval=31536000 \

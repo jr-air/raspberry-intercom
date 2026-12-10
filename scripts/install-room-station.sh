@@ -23,7 +23,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="1.1"
+SCRIPT_VERSION="1.2"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -273,6 +273,14 @@ if [[ -n $BL ]] && command -v swayidle >/dev/null; then
   echo "$MAX" > "$BL/brightness" 2>/dev/null || true
   swayidle -w timeout "${DIM_AFTER:-120}" "echo ${DIM_LEVEL:-15} > $BL/brightness" \
                  resume "echo $MAX > $BL/brightness" &
+fi
+# Clear a stale profile lock left by a hostname change, a cloned card or a
+# power cut ("profile appears to be in use by another computer").
+rm -f "$HOME/.config/chromium/Singleton"* 2>/dev/null || true
+# Skip the "Chromium didn't shut down correctly" bar after a power cut.
+PREFS="$HOME/.config/chromium/Default/Preferences"
+if [[ -f $PREFS ]]; then
+  sed -i 's/"exited_cleanly":false/"exited_cleanly":true/; s/"exit_type":"[^"]*"/"exit_type":"Normal"/' "$PREFS"
 fi
 exec "$BROWSER" --kiosk --noerrdialogs --disable-infobars --no-first-run \
   --ozone-platform=wayland --password-store=basic \
@@ -562,6 +570,7 @@ reconfigure() {
   echo "---- $(date) : reconfigure $old_host/$old_ext -> $STATION_HOST/$SIP_EXT ----"
   save_conf
   write_baresip_account
+  write_kiosk
   set_hostname
 
   if yesno "Is this a cloned SD card? (regenerates SSH keys and machine ID - recommended for clones)" y; then
