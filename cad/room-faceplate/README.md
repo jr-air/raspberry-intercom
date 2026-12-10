@@ -1,6 +1,6 @@
 # Room faceplate (Raspberry Pi Touch Display 2, 7")
 
-Six printed parts replace an M&S MC602 room station plate. They hold a 7" Touch Display 2 in portrait, with the Pi 5 and the small boards inside the wall box. The design was checked for collisions against Raspberry Pi's official Touch Display 2 STEP model (RP-009154-DD-2).
+Six printed parts replace an M&S MC602 room station plate. They hold a 7" Touch Display 2 in portrait, with the Pi 5 and the small boards inside the wall box. The design was checked for collisions against Raspberry Pi's official Touch Display 2 STEP model (RP-009154-DD-2), and its key dimensions against the mechanical drawing in the 7" product brief (RP-010429-MM-3, page 4).
 
 | File | What it is | Print |
 | --- | --- | --- |
@@ -51,8 +51,8 @@ Screw heads on the carrier sit in 2.5 mm counterbores so they clear the back pla
 
 - Wall box opening 120 W × 158 H × 80 D mm; old plate 151 × 202 mm, fully covered. Sticks out 20 mm from the wall.
 - The display's outer edge beyond the back pan is only the 0.7 mm cover glass; the bezel does not clamp it there.
-- Display window 89 × 157 mm, centred on the LCD (8.6 mm below the glass centre line, measured from the STEP model).
-- Display orientation: the glass edge with the wider black border (top of the STEP model) is at the top. If the picture appears upside-down, rotate it in software.
+- Display window 89 × 157 mm, centred on the glass like the 86.94 × 154.56 mm visible area (17.38 mm border at each end), leaving about 1.2 mm of margin all round. Checked: no part of the visible screen is hidden.
+- Display mounting tabs: 70.71 × 140 mm, symmetric about the glass centre, so the display can be fitted either way up. Pick the way that shows the picture upright (or rotate the picture in software); the Pi stays inside the back plate cutout both ways.
 - Wall-box screw holes are counterbored so the screw heads clear the carrier.
 
 ## Check on the first print
