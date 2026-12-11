@@ -1,6 +1,6 @@
 # Home Assistant: room panel dashboard
 
-A dashboard designed for the 7" portrait panels (720 × 1280), one view per room, using only built-in cards.
+A dashboard designed for the 7" portrait panels (720 × 1280), one view per room, using only built-in cards. Each view is a **panel** view: one full-width stack of cards, so nothing is wasted at the sides (the default sections view caps its column width and leaves empty space on a 720 px screen).
 
 | File | What it is |
 | --- | --- |
