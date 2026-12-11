@@ -54,19 +54,19 @@ views:
       - type: vertical-stack
         cards:
 
-          # ---- Clock, date and weather ----------------------------------
+          # ---- Clock (large, full width), then date and weather ---------
+          - type: clock
+            clock_size: large
+            time_format: "12"
+            show_seconds: false
           - type: grid
             columns: 2
             square: false
             cards:
-              - type: markdown
-                text_only: true
-                content: |-
-                  # {{ now().strftime('%-I:%M') }}
-
-                  {{ now().strftime('%A, %B %-d') }}
+              - type: date
+                date_size: large
               - type: weather-forecast
-                entity: weather.home                      # CHANGE
+                entity: weather.forecast_home
                 show_current: true
                 show_forecast: false
 
@@ -205,7 +205,7 @@ views:
             heading_style: title
             icon: mdi:doorbell-video
           - type: picture-entity
-            entity: camera.front_door                     # CHANGE
+            entity: camera.front_doorbell_2
             camera_view: auto          # still image refreshed every ~10 s
             show_name: false
             show_state: false

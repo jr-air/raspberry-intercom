@@ -9,7 +9,7 @@ A dashboard designed for the 7" portrait panels (720 × 1280), one view per room
 
 ## Layout (top to bottom)
 
-1. **Clock, date and weather:** readable from across the room.
+1. **Large clock** across the full width, then the **date and weather** side by side: readable from across the room.
 2. **Intercom:** a large button for every other room, the master station and the front door; **Call all rooms** (asks for confirmation) and **Hang up**. A red **do-not-disturb** badge on the heading toggles this room's DND.
 3. **Front door:** doorbell camera as a still image refreshed about every 10 seconds; tap for live video. A still image instead of a live stream keeps the Pi's processor (and temperature) low.
 4. **This room:** lights with a brightness slider, fan, blinds, thermostat.
