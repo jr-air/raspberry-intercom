@@ -51,7 +51,9 @@ The seams sit just outside the display glass on each side.
 ## Ventilation
 
 The center bezel has **29 vent slots in its top wall and 29 in its bottom wall**
-(each 3 x 10 mm, 8 mm apart). The bezel is open at the back into the wall box,
+(each a 3 x 10 mm oval, 8 mm apart). The slots run front to back, so when the
+bezel prints front-face-down their rounded ends are the only overhangs: a
+1.5 mm radius arch that prints cleanly without supports or flat bridges. The bezel is open at the back into the wall box,
 so cool air comes in through the bottom slots, rises past the back of the
 display and the Pi, and leaves through the top slots. Keep the top slots clear
 of anything mounted above the plate.
