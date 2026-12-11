@@ -54,21 +54,22 @@ views:
       - type: vertical-stack
         cards:
 
-          # ---- Clock (large, full width), then date and weather ---------
-          - type: clock
-            clock_size: large
-            time_format: "12"
-            show_seconds: false
+          # ---- Top: date | clock | forecast (3 columns, two rows tall) ---
           - type: grid
-            columns: 2
+            columns: 3
             square: false
             cards:
               - type: date
-                date_size: large
+                date_size: small
+              - type: clock
+                clock_size: large
+                time_format: "12"
+                show_seconds: false
               - type: weather-forecast
                 entity: weather.forecast_home
                 show_current: true
-                show_forecast: false
+                show_forecast: true
+                forecast_type: daily
 
           # ---- Intercom -------------------------------------------------
           - type: heading
