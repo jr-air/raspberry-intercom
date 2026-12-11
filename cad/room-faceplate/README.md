@@ -5,7 +5,7 @@ Six printed parts replace an M&S MC602 room station plate. They hold a 7" Touch 
 | File | What it is | Print |
 | --- | --- | --- |
 | `room-front-bezel.stl` | Front bezel, 155 × 248 × 20 mm, with carrier posts, speaker posts and mic pocket | Face-down on textured PEI |
-| `room-display-carrier.stl` | Rigid frame that screws to the display's four mounting tabs and to the bezel, 149 × 156 × 4 mm, with 15 × 16 mm corner pads | Flat |
+| `room-display-carrier.stl` | Rigid frame that screws to the display's four mounting tabs and to the bezel, 149 × 156 × 4 mm: 13.7 mm top bar, 15 mm bottom bar, 15 × 16 mm corner pads | Flat |
 | `room-wall-back-plate.stl` | Back plate, 149.4 × 242.4 × 12 mm. Screws to the wall box | Flat, wall side down |
 | `room-speaker-retainer.stl` | Clip-in bar that holds the speaker, 66 × 10 × 11.6 mm | Bar flat, arms up |
 | `room-mic-retainer.stl` | U-shaped clip that holds the mic board, 14.8 × 14.8 × 1.6 mm | Flat |
@@ -17,7 +17,7 @@ Six printed parts replace an M&S MC602 room station plate. They hold a 7" Touch 
 
 | Part | Held by |
 | --- | --- |
-| 7" display | The display's four M2.5 mounting tabs (70.7 × 140 mm apart, on the back pan) are screwed to the **display carrier** with 4 × M2.5 screws. The carrier is screwed to four posts on the bezel with 4 × M3 self-tapping screws straight into 2.5 mm pilot holes (no inserts). Its corners are enlarged to 15 × 16 mm pads so the screw counterbores keep 3.75–4.75 mm of material all round. The glass sits flush against the inside of the bezel's front face, so the display cannot move forward or back when the touchscreen is pressed. A 0.7 mm locating frame around the glass edge centres it. |
+| 7" display | The display's four M2.5 mounting tabs (70.7 × 140 mm apart, on the back pan) are screwed to the **display carrier** with 4 × M2.5 screws. The carrier is screwed to four posts on the bezel with 4 × M3 self-tapping screws straight into 2.5 mm pilot holes (no inserts). Its corners are enlarged to 15 × 16 mm pads so the screw counterbores keep 3.75–4.75 mm of material all round. The top and bottom bars are widened to 13.7 mm and 15 mm, leaving 2.7–6 mm of material around the display screw counterbores. The top bar stops 0.5 mm short of the shelf insert bosses; the bottom bar has a 2 mm underside pocket over the bottom wall-box screw so its head clears. The glass sits flush against the inside of the bezel's front face, so the display cannot move forward or back when the touchscreen is pressed. A 0.7 mm locating frame around the glass edge centres it. |
 | Pi 5 | Screwed to the display's own Pi standoffs as Raspberry Pi intends. It sits in the wall box through the back plate's 108 × 146 mm cutout. |
 | Speaker (≤ 40 × 28 × 12 mm) | Sits in its frame behind the grille. The speaker retainer bar presses on its back, and the bar's two hooks click into recesses in posts on the bezel. Put foam between the bar and a shallower speaker to take up the gap. |
 | Mic board (INMP441, ≤ 14.8 mm square) | Sits in a pocket behind the mic port, sound hole facing the port. The U-shaped mic retainer snaps in behind it past two small bumps; the open side lets the header pins and wires out. |
