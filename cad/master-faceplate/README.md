@@ -48,6 +48,14 @@ The seams sit just outside the display glass on each side.
   pad if the board rattles. The core board goes in the wall box on the 20 cm
   ribbon cable.
 
+## Ventilation
+
+The center bezel has **29 vent slots in its top wall and 29 in its bottom wall**
+(each 3 x 10 mm, 8 mm apart). The bezel is open at the back into the wall box,
+so cool air comes in through the bottom slots, rises past the back of the
+display and the Pi, and leaves through the top slots. Keep the top slots clear
+of anything mounted above the plate.
+
 ## Assembly order
 
 1. Fit the Pi 5 (and the Amp4 Pro on top) to the display's standoffs, and connect
