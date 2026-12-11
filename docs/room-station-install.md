@@ -251,7 +251,7 @@ MAX=$(cat "$BL/max_brightness")
 swayidle -w timeout 120 "echo 15 > $BL/brightness" resume "echo $MAX > $BL/brightness" &
 # Clear a stale profile lock left by a hostname change, a cloned card or a power cut
 rm -f "$HOME/.config/chromium/Singleton"*
-exec chromium --kiosk --noerrdialogs --disable-infobars --no-first-run \
+exec chromium --kiosk --force-dark-mode --noerrdialogs --disable-infobars --no-first-run \
   --ozone-platform=wayland --autoplay-policy=no-user-gesture-required \
   --check-for-update-interval=31536000 \
   "http://hub.local:8123/room-panels/room1"
@@ -275,6 +275,8 @@ sudo reboot
 4. Sign the panel in to Home Assistant. Either plug in a USB keyboard once and log in as a non-admin user such as `panel-room1` (Chromium keeps the login), or let the stations' fixed IPs skip the login with Home Assistant's `trusted_networks` auth provider on the hub.
 
 If the screen never dims, your cage build may not support idle detection; dim on a schedule from Home Assistant instead (the backlight file from Step 2 accepts 0 to max brightness).
+
+`--force-dark-mode` makes Home Assistant's default theme show in dark mode on the panel only. To hide Home Assistant's header and sidebar, install Kiosk Mode from HACS (see [home-assistant/README.md](../home-assistant/README.md)).
 
 The dashboard path `room-panels/room1` is an example; create one dashboard view per room on the hub with that room's call buttons, lights and doorbell camera.
 

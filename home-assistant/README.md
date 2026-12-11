@@ -28,8 +28,8 @@ A dashboard designed for the 7" portrait panels (720 × 1280), one view per room
 2. **Dashboard:** Settings → Dashboards → **Add dashboard** → New dashboard from scratch, title "Room panels", URL `room-panels`. Open it → pencil → ⋮ → **Raw configuration editor**, paste `dashboards/room-panels.yaml`, and replace every entity marked `# CHANGE` with yours (or delete cards you don't need).
 3. **One view per room:** copy the Gameroom view for each room and change its `title`, `path`, the `from_extension` number on every call button (that room's own extension), the do-not-disturb helper, and the room's entities. Remove the room's own button from its call list.
 4. **Panel URL:** each panel opens `https://<your-home-assistant>/room-panels/<path>`.
-5. **Panel user:** set the panel user's theme to a dark one (Profile → Theme) for night use and less backlight heat.
-6. **Optional:** install **Kiosk Mode** from HACS and uncomment the `kiosk_mode` lines at the top to hide Home Assistant's header and sidebar.
+5. **Header and sidebar:** install **Kiosk Mode** (NemesisRE) from HACS. The `kiosk_mode` block at the top of the dashboard then hides the header and sidebar for non-admin users, i.e. the panels, while admins still see them. Keep the panel user non-admin.
+6. **Dark mode:** panels installed with the install script (v1.3+) start Chromium with `--force-dark-mode`, so Home Assistant's default theme shows dark on the panels only. On an older panel run `sed -i 's/--kiosk /--kiosk --force-dark-mode /' ~/kiosk.sh` and `sudo systemctl restart getty@tty1`.
 
 ## Extensions used
 

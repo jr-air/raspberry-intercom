@@ -11,22 +11,25 @@
 #      e.g. https://ha.example.com:8123/room-panels/gameroom
 #
 # Needs the helpers and scripts in home-assistant/packages/intercom.yaml.
-# Only built-in cards are used. Kiosk Mode (HACS) is optional - see bottom.
+# Only built-in cards are used. Kiosk Mode (HACS) hides the header/sidebar - see below.
 #
 # Design rules for a wall panel
 #   - Big targets (2-row buttons), no scrolling for the essentials.
 #   - Intercom first, then the doorbell, then this room's controls.
 #   - Camera as a refreshing snapshot, not a live stream (keeps the Pi cool);
 #     tap it to open the live view.
-#   - Use a dark theme for the panel user (Profile > Theme) - easier at night
-#     and less backlight heat.
+#   - Panels run in dark mode (the install script starts Chromium with
+#     --force-dark-mode) - easier at night and less backlight heat.
 # =============================================================================
 
 title: Room panels
 
-# Optional, needs "Kiosk Mode" from HACS: hides the header and sidebar.
-# kiosk_mode:
-#   kiosk: true
+# Needs "Kiosk Mode" (NemesisRE) from HACS. Hides Home Assistant's header and
+# sidebar for non-admin users only (the panel user), so admins still see them
+# on their own devices. Without the plugin installed this block is ignored.
+kiosk_mode:
+  hide_header: '[[[ !user_is_admin ]]]'
+  hide_sidebar: '[[[ !user_is_admin ]]]'
 
 views:
   # ---------------------------------------------------------------------------

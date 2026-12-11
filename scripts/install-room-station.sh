@@ -23,7 +23,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="1.2"
+SCRIPT_VERSION="1.3"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -282,7 +282,9 @@ PREFS="$HOME/.config/chromium/Default/Preferences"
 if [[ -f $PREFS ]]; then
   sed -i 's/"exited_cleanly":false/"exited_cleanly":true/; s/"exit_type":"[^"]*"/"exit_type":"Normal"/' "$PREFS"
 fi
-exec "$BROWSER" --kiosk --noerrdialogs --disable-infobars --no-first-run \
+# --force-dark-mode: the page reports "prefers dark", so Home Assistant's
+# default theme shows in dark mode on the panel (other devices unaffected).
+exec "$BROWSER" --kiosk --force-dark-mode --noerrdialogs --disable-infobars --no-first-run \
   --ozone-platform=wayland --password-store=basic \
   --autoplay-policy=no-user-gesture-required \
   --check-for-update-interval=31536000 \
