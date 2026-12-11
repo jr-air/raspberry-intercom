@@ -7,7 +7,9 @@
 #   2. Open it > pencil (edit) > three dots > Raw configuration editor
 #   3. Paste this file, then replace the example entity IDs with yours
 #      (search for "CHANGE").
-#   4. Each panel opens its own view:  https://<your-ha>/room-panels/<path>
+#   4. Install Kiosk Mode from HACS so the panels hide the header and
+#      sidebar (see the kiosk_mode block below).
+#   5. Each panel opens its own view:  https://<your-ha>/room-panels/<path>
 #      e.g. https://ha.example.com:8123/room-panels/gameroom
 #
 # Needs the helpers and scripts in home-assistant/packages/intercom.yaml.
@@ -24,9 +26,12 @@
 
 title: Room panels
 
-# Needs "Kiosk Mode" (NemesisRE) from HACS. Hides Home Assistant's header and
-# sidebar for non-admin users only (the panel user), so admins still see them
-# on their own devices. Without the plugin installed this block is ignored.
+# REQUIRES the "Kiosk Mode" component (by NemesisRE) from HACS:
+#   HACS > search "Kiosk Mode" > Download, then reload the browser.
+#   Check: Settings > Dashboards > ... > Resources lists .../kiosk-mode.js
+# It hides Home Assistant's header and sidebar for non-admin users only (the
+# panel user), so admins still see them on their own devices. Without the
+# component installed this block is silently ignored and nothing is hidden.
 kiosk_mode:
   hide_header: '[[[ !user_is_admin ]]]'
   hide_sidebar: '[[[ !user_is_admin ]]]'

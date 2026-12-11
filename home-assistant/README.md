@@ -28,8 +28,33 @@ A dashboard designed for the 7" portrait panels (720 × 1280), one view per room
 2. **Dashboard:** Settings → Dashboards → **Add dashboard** → New dashboard from scratch, title "Room panels", URL `room-panels`. Open it → pencil → ⋮ → **Raw configuration editor**, paste `dashboards/room-panels.yaml`, and replace every entity marked `# CHANGE` with yours (or delete cards you don't need).
 3. **One view per room:** copy the Gameroom view for each room and change its `title`, `path`, the `from_extension` number on every call button (that room's own extension), the do-not-disturb helper, and the room's entities. Remove the room's own button from its call list.
 4. **Panel URL:** each panel opens `https://<your-home-assistant>/room-panels/<path>`.
-5. **Header and sidebar:** install **Kiosk Mode** (NemesisRE) from HACS. The `kiosk_mode` block at the top of the dashboard then hides the header and sidebar for non-admin users, i.e. the panels, while admins still see them. Keep the panel user non-admin.
+5. **Header and sidebar: install the Kiosk Mode component (required to hide them).** Home Assistant cannot hide its header and sidebar on its own; the `kiosk_mode` block at the top of the dashboard only works once this HACS component is installed. See [Kiosk Mode](#kiosk-mode-hacs) below. Keep the panel user non-admin.
 6. **Dark mode:** panels installed with the install script (v1.3+) start Chromium with `--force-dark-mode`, so Home Assistant's default theme shows dark on the panels only. On an older panel run `sed -i 's/--kiosk /--kiosk --force-dark-mode /' ~/kiosk.sh` and `sudo systemctl restart getty@tty1`.
+
+## Kiosk Mode (HACS)
+
+The panels hide Home Assistant's header and sidebar with **Kiosk Mode** by NemesisRE, a HACS frontend component. Without it the `kiosk_mode` lines in the dashboard are ignored and the header and sidebar stay visible.
+
+1. **Install HACS** if you don't have it yet (see the HACS documentation).
+2. **Install Kiosk Mode:** HACS → search **Kiosk Mode** (NemesisRE) → **Download**. Reload the browser when HACS asks.
+3. **Check it's loaded:** Settings → Dashboards → ⋮ (top right) → **Resources** must list a line ending in `/hacsfiles/kiosk-mode/kiosk-mode.js`. (Turn on **Advanced mode** in your profile if there's no Resources menu.)
+4. **Dashboard block:** `kiosk_mode:` sits at the top level of the dashboard's raw configuration, flush with `title:` and `views:`:
+
+   ```yaml
+   kiosk_mode:
+     hide_header: '[[[ !user_is_admin ]]]'
+     hide_sidebar: '[[[ !user_is_admin ]]]'
+   ```
+
+   This hides them for non-admin users only, so the panel user must have **Administrator** turned off (Settings → People → Users).
+5. **On each panel**, clear the browser cache once and restart the kiosk:
+
+   ```bash
+   rm -rf ~/.cache/chromium
+   sudo systemctl restart getty@tty1
+   ```
+
+**Still showing?** Temporarily add `?kiosk` to the end of the panel's `DASHBOARD_URL` (in `~/.config/intercom-room.conf`, single-quoted) and restart the kiosk. If they disappear, the component works and the panel user is probably an admin or the block is indented under a view. If they still show, the component isn't loaded (step 3) or needs updating in HACS.
 
 ## Extensions used
 
