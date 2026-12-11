@@ -61,4 +61,4 @@ The same data is in [parts-list.csv](parts-list.csv) for spreadsheets.
 | Item | Qty | Unit | Total | Price basis | Where to buy | Notes |
 | --- | ---: | ---: | ---: | --- | --- | --- |
 | Faceplates: ASA filament, 1 kg | 2 | $25.00 | $50.00 | Estimate | Any filament seller | 8 bezels + back plates + door housing, printed on the Bambu H2S with chamber heating. |
-| Misc: M2.5 x 5 and M3 x 6/8 screws, M3 heat-set inserts (6 per room), M3 x 8 self-tapping screws (4 per room), M2.5 nylon standoffs, foam tape, ferrules, wire | 1 | $20.00 | $20.00 | Estimate | Amazon |  |
+| Misc: M2.5 x 5 and M3 x 6/8 screws, M3 heat-set inserts (6 per room), M3 x 8 self-tapping screws (6 per room), M2.5 nylon standoffs, foam tape, ferrules, wire | 1 | $20.00 | $20.00 | Estimate | Amazon |  |
