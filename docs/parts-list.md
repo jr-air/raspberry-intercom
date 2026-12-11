@@ -1,6 +1,6 @@
 # Parts list
 
-Estimated total: **$2,225.90** (prices checked December 2026; "Estimate" rows are approximate, "Listed" rows are list prices). Rows with Qty 0 are alternatives.
+Estimated total: **$2,214.80** (prices checked December 2026; "Estimate" rows are approximate, "Listed" rows are list prices). Rows with Qty 0 are alternatives.
 
 The same data is in [parts-list.csv](parts-list.csv) for spreadsheets.
 
@@ -18,7 +18,7 @@ The same data is in [parts-list.csv](parts-list.csv) for spreadsheets.
 | Room: USB-C power pigtail, 20 AWG, 15-20 cm | 7 | $3.00 | $21.00 | Estimate | Amazon | Buck converter to the Pi's USB-C input (VBUS + GND). Thin 24-26 AWG pigtails cause undervoltage at 3A. |
 | Alt room screen: Raspberry Pi Touch Display 2, 5" | 0 | $40.00 | $0.00 | Listed | [Raspberry Pi](https://raspberrypi.com/products/touch-display-2) | Cheaper, but needs a different faceplate. |
 
-## Master ($414.90)
+## Master ($403.80)
 
 | Item | Qty | Unit | Total | Price basis | Where to buy | Notes |
 | --- | ---: | ---: | ---: | --- | --- | --- |
@@ -28,8 +28,9 @@ The same data is in [parts-list.csv](parts-list.csv) for spreadsheets.
 | Master: microSD + passive heatsink | 1 | $20.00 | $20.00 | Estimate | As room parts |  |
 | Master audio: HiFiBerry Amp4 Pro (2 x 30W) | 1 | $74.90 | $74.90 | Listed | [HiFiBerry](https://www.hifiberry.com/shop/boards/amp4pro/) | Class-D DAC/amp HAT. Also powers the Pi 5 and display from one 12-24V supply, so no buck converter. Display's 5V leads need a stacking header or the HAT's 5V pads. |
 | Master power: 20V 4A supply (runs off the 110V) | 1 | $35.00 | $35.00 | Estimate | HiFiBerry / Mean Well | Keeps the master's audio off the shared 24V bus. 12-20V is recommended with 4 ohm speakers. Needs a receptacle at the master location. |
-| Master speakers: 3" full-range driver, 4 ohm, 15-20W | 2 | $20.00 | $40.00 | Estimate | Parts Express / Amazon | Stereo pair in the master faceplate (or nearby wall). |
-| Master mic: ReSpeaker XVF3800 USB 4-mic array | 1 | $55.00 | $55.00 | Estimate | Seeed Studio | Hardware echo cancellation, which matters with louder speakers. USB, because the Amp4 Pro uses the Pi's I2S pins. |
+| Master speakers: rectangular full-range, 40 x 70 mm, 4 ohm, 5-10W, max 22 mm deep | 2 | $12.00 | $24.00 | Estimate | Parts Express / Amazon | One stands upright in each end cap of the master faceplate. 3" round drivers do not fit beside the landscape 10.1" display. |
+| Master mic: reSpeaker Flex XVF3800 Linear-4 (USB) | 1 | $54.90 | $54.90 | Listed | [Seeed Studio](https://www.seeedstudio.com/reSpeaker-Flex-XVF3800-Linear-4-p-6738.html) | 4 mics in a 110 mm row with 180 degree front pickup. The mic board sits behind the slots above the display, and the core board goes in the wall box on its 20 cm ribbon. Replaces the round 99 mm XVF3800, which does not fit. |
+| Master hardware: M3 x 12 bolts + nuts (6), M3 x 8 self-tapping (11), M2.5 x 6 (4), 2 wall-box screws, foam tape | 1 | $5.00 | $5.00 | Estimate | Amazon / hardware store | See cad/master-faceplate/README.md. |
 
 ## Door station ($52.00)
 

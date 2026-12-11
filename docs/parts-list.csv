@@ -13,8 +13,9 @@ Master: Raspberry Pi 5 (4GB),1,110.00,110.00,Master,Listed,Raspberry Pi reseller
 Master: microSD + passive heatsink,1,20.00,20.00,Master,Estimate,As room parts,,
 Master audio: HiFiBerry Amp4 Pro (2 x 30W),1,74.90,74.90,Master,Listed,HiFiBerry,https://www.hifiberry.com/shop/boards/amp4pro/,"Class-D DAC/amp HAT. Also powers the Pi 5 and display from one 12-24V supply, so no buck converter. Display's 5V leads need a stacking header or the HAT's 5V pads."
 Master power: 20V 4A supply (runs off the 110V),1,35.00,35.00,Master,Estimate,HiFiBerry / Mean Well,,Keeps the master's audio off the shared 24V bus. 12-20V is recommended with 4 ohm speakers. Needs a receptacle at the master location.
-"Master speakers: 3"" full-range driver, 4 ohm, 15-20W",2,20.00,40.00,Master,Estimate,Parts Express / Amazon,,Stereo pair in the master faceplate (or nearby wall).
-Master mic: ReSpeaker XVF3800 USB 4-mic array,1,55.00,55.00,Master,Estimate,Seeed Studio,,"Hardware echo cancellation, which matters with louder speakers. USB, because the Amp4 Pro uses the Pi's I2S pins."
+"Master speakers: rectangular full-range, 40 x 70 mm, 4 ohm, 5-10W, max 22 mm deep",2,12.00,24.00,Master,Estimate,Parts Express / Amazon,,One stands upright in each end cap of the master faceplate. 3"" round drivers do not fit beside the landscape 10.1"" display.
+Master mic: reSpeaker Flex XVF3800 Linear-4 (USB),1,54.90,54.90,Master,Listed,Seeed Studio,https://www.seeedstudio.com/reSpeaker-Flex-XVF3800-Linear-4-p-6738.html,"4 mics in a 110 mm row with 180 degree front pickup. The mic board sits behind the slots above the display, and the core board goes in the wall box on its 20 cm ribbon. Replaces the round 99 mm XVF3800, which does not fit."
+"Master hardware: M3 x 12 bolts + nuts (6), M3 x 8 self-tapping (11), M2.5 x 6 (4), 2 wall-box screws, foam tape",1,5.00,5.00,Master,Estimate,Amazon / hardware store,,See cad/master-faceplate/README.md.
 Door: ESP32-S3 dev board (N16R8),1,12.00,12.00,Door station,Estimate,Amazon / AliExpress,,"No screen at the door, so an ESP32 is still the simplest choice."
 Door: INMP441 I2S microphone,1,4.00,4.00,Door station,Estimate,Amazon / AliExpress,,
 Door: MAX98357A I2S amplifier,1,6.00,6.00,Door station,Estimate,Amazon / Adafruit,,
@@ -28,4 +29,4 @@ Power: 24V to 5V 5A buck converter,9,5.00,45.00,Power,Estimate,Amazon / AliExpre
 "Faceplates: ASA filament, 1 kg",2,25.00,50.00,Build,Estimate,Any filament seller,,"8 bezels + back plates + door housing, printed on the Bambu H2S with chamber heating."
 "Misc: M2.5 x 5 and M3 x 6/8 screws, M3 heat-set inserts (6 per room), M3 x 8 self-tapping screws (6 per room), M2.5 nylon standoffs, foam tape, ferrules, wire",1,20.00,20.00,Build,Estimate,Amazon,,
 "Alt room screen: Raspberry Pi Touch Display 2, 5""",0,40.00,0.00,Room stations,Listed,Raspberry Pi,https://raspberrypi.com/products/touch-display-2,"Cheaper, but needs a different faceplate."
-Estimated total,,,2225.90,,,,,
+Estimated total,,,2214.80,,,,,
