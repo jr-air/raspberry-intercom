@@ -1,8 +1,8 @@
 # Wiring
 
 Three diagrams: how 24V reaches the rooms, the room station, and the master.
-Pin numbers are **physical pin numbers** on the Pi's 40-pin header (pin 1 is
-the corner pin nearest the microSD slot end, marked with a square pad).
+Pin numbers are **physical pin numbers** on the Pi's 40-pin header (pin 1 is at
+the end of the header farthest from the USB ports, on the inner row).
 
 > **Safety:** the old MC602 master was wired to 110/120V. Turn its breaker off
 > before you touch anything at the master location. If you're not comfortable
