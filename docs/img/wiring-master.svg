@@ -25,9 +25,13 @@
 <text x="812" y="234" font-size="12.5" text-anchor="end" fill="#111">R+</text>
 <circle cx="820" cy="260" r="3.5" fill="#333"/>
 <text x="812" y="264" font-size="12.5" text-anchor="end" fill="#111">R-</text>
-<text x="690" y="300" font-size="11.5" fill="#444" text-anchor="middle">Uses GPIO 2, 3, 16, 18-21</text>
-<text x="690" y="316" font-size="11.5" fill="#444" text-anchor="middle">Powers the Pi 5 through the header</text>
-<text x="690" y="332" font-size="11.5" fill="#444" text-anchor="middle">(no separate Pi power supply)</text>
+<text x="572" y="200" font-size="11.5" fill="#444" text-anchor="start">Uses GPIO 2, 3, 16, 18-21</text>
+<text x="572" y="216" font-size="11.5" fill="#444" text-anchor="start">Powers the Pi 5 through the header</text>
+<text x="572" y="232" font-size="11.5" fill="#444" text-anchor="start">(no separate Pi power supply)</text>
+<circle cx="820" cy="300" r="3.5" fill="#333"/>
+<text x="812" y="304" font-size="12.5" text-anchor="end" fill="#111">5V out (up to 5A)</text>
+<circle cx="820" cy="330" r="3.5" fill="#333"/>
+<text x="812" y="334" font-size="12.5" text-anchor="end" fill="#111">GND</text>
 <rect x="920" y="110" width="150" height="90" rx="8" fill="#f4f4f4" stroke="#333" stroke-width="1.5"/>
 <text x="995.0" y="132" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">Left speaker</text>
 <text x="995.0" y="150" font-size="12" text-anchor="middle" fill="#444">40x70 mm, 4 ohm</text>
@@ -49,10 +53,6 @@
 <text x="700" y="385" font-size="11.5" fill="#444" text-anchor="start">40-pin header (stacked)</text>
 <circle cx="820" cy="460" r="3.5" fill="#333"/>
 <text x="812" y="464" font-size="12.5" text-anchor="end" fill="#111">DISP 1 port</text>
-<circle cx="820" cy="560" r="3.5" fill="#333"/>
-<text x="812" y="564" font-size="12.5" text-anchor="end" fill="#111">pin 4  5V (via stacking header)</text>
-<circle cx="820" cy="590" r="3.5" fill="#333"/>
-<text x="812" y="594" font-size="12.5" text-anchor="end" fill="#111">pin 6  GND</text>
 <circle cx="560" cy="520" r="3.5" fill="#333"/>
 <text x="568" y="524" font-size="12.5" fill="#111">USB-A port</text>
 <rect x="940" y="400" width="230" height="230" rx="8" fill="#f4f4f4" stroke="#333" stroke-width="1.5"/>
@@ -65,9 +65,9 @@
 <circle cx="940" cy="590" r="3.5" fill="#333"/>
 <text x="948" y="594" font-size="12.5" fill="#111">power lead black (GND)</text>
 <polyline points="820,460 940,460" fill="none" stroke="#555555" stroke-width="6" stroke-linejoin="round"/>
-<text x="880" y="452" font-size="11.5" text-anchor="middle" fill="#555555" font-weight="bold">DSI ribbon</text>
-<polyline points="820,560 940,560" fill="none" stroke="#d62728" stroke-width="2.5" stroke-linejoin="round"/>
-<polyline points="820,590 940,590" fill="none" stroke="#222222" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="850" y="452" font-size="11.5" text-anchor="middle" fill="#555555" font-weight="bold">DSI</text>
+<polyline points="820,300 880,300 880,560 940,560" fill="none" stroke="#d62728" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="820,330 900,330 900,590 940,590" fill="none" stroke="#222222" stroke-width="2.5" stroke-linejoin="round"/>
 <rect x="240" y="440" width="220" height="150" rx="8" fill="#f4f4f4" stroke="#333" stroke-width="1.5"/>
 <text x="350.0" y="462" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">reSpeaker Flex core board</text>
 <text x="350.0" y="480" font-size="12" text-anchor="middle" fill="#444">XVF3800, in the wall box</text>
@@ -98,6 +98,6 @@
 <text x="68" y="324" font-size="12" fill="#333" text-anchor="start">USB</text>
 <line x1="30" y1="340" x2="60" y2="340" stroke="#555555" stroke-width="3"/>
 <text x="68" y="344" font-size="12" fill="#333" text-anchor="start">ribbon / header</text>
-<text x="20" y="755" font-size="12.5" fill="#111" text-anchor="start">Display power: once the Amp4 Pro is on, pins 4 and 6 are covered. Use a stacking (extra-tall) header so they stick up past the HAT,</text>
-<text x="20" y="775" font-size="12.5" fill="#111" text-anchor="start">or solder the display lead to the Amp4 Pro 5V/GND pads. The Amp4 Pro regulator supplies the Pi, the display and the USB mic.</text>
+<text x="20" y="755" font-size="12.5" fill="#111" text-anchor="start">Display power: the Amp4 Pro covers GPIO pins 4 and 6, so take the display lead from the Amp4 Pro 5V output instead.</text>
+<text x="20" y="775" font-size="12.5" fill="#111" text-anchor="start">Check the 5V/GND marking on your board; if it is bare pads, solder a 2-pin header or the lead itself. One regulator feeds the Pi, display and mic.</text>
 </svg>

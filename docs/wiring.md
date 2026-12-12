@@ -75,13 +75,15 @@ Only set `PSU_MAX_CURRENT=5000` if the buck is genuinely rated for 5A or more
 | Amp4 Pro L+ / L- | Left speaker + / - | 40 x 70 mm, 4 ohm, left end cap |
 | Amp4 Pro R+ / R- | Right speaker + / - | Right end cap. Do not bridge L and R |
 | Pi DISP 1 port | 10.1" display DSI connector | |
-| Pi pin 4 (5V) / pin 6 (GND) | Display power lead red / black | See the note below |
+| Amp4 Pro 5V output / GND | Display power lead red / black | The HAT covers GPIO pins 4 and 6. See the note below |
 | Pi USB-A port | reSpeaker Flex core board USB-C | USB audio: mic in. The mic needs no I2S pins |
 | reSpeaker core board FPC | Linear mic board | 20 cm 24-pin ribbon, supplied |
 
-- **Display power:** with the Amp4 Pro on top, pins 4 and 6 are covered. Either
-  fit a **stacking (extra-tall) 40-pin header** so the pins stick up past the HAT,
-  or solder the display lead to the Amp4 Pro's 5V and GND pads.
+- **Display power:** the Amp4 Pro covers GPIO pins 4 and 6, so the display can't
+  plug into them. The Amp4 Pro has its own **5V output (up to 5A)** for extra
+  hardware: connect the display's red/black lead there. Check the 5V/GND marking
+  on your board. If it's bare pads, solder on a 2-pin header (or the lead itself).
+  The same regulator also feeds the Pi and the USB mic, which is well within 5A.
 - **Pins in use:** the Amp4 Pro uses GPIO 2 and 3 (I2C, pins 3 and 5) and
   GPIO 18-21 (pins 12, 35, 38, 40). GPIO16 is reserved. Don't wire anything
   else to those pins.
