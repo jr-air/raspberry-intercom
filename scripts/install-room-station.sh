@@ -29,7 +29,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.3"
+SCRIPT_VERSION="2.4"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -383,11 +383,32 @@ if [[ -f $PREFS ]]; then
 fi
 # --force-dark-mode: the page reports "prefers dark", so Home Assistant's
 # default theme shows in dark mode on the panel (other devices unaffected).
-exec "$BROWSER" --kiosk --force-dark-mode --noerrdialogs --disable-infobars --no-first-run \
-  --ozone-platform=wayland --password-store=basic \
-  --autoplay-policy=no-user-gesture-required \
-  --check-for-update-interval=31536000 \
-  "$DASHBOARD_URL"
+#
+# Chromium is restarted if it exits. If it dies within 30 seconds twice in a
+# row, the profile is assumed broken (e.g. left over from another Chromium
+# version) and is moved aside to ~/.config/chromium.broken-<date>, so the
+# panel recovers by itself instead of sitting on a blank screen.
+fails=0
+while :; do
+  rm -f "$HOME/.config/chromium/Singleton"* 2>/dev/null || true
+  start=$(date +%s)
+  "$BROWSER" --kiosk --force-dark-mode --noerrdialogs --disable-infobars --no-first-run \
+    --ozone-platform=wayland --password-store=basic \
+    --autoplay-policy=no-user-gesture-required \
+    --check-for-update-interval=31536000 \
+    "$DASHBOARD_URL"
+  rc=$?
+  if (( $(date +%s) - start < 30 )); then fails=$((fails + 1)); else fails=0; fi
+  echo "$(date): Chromium exited (code $rc), quick failures in a row: $fails"
+  if (( fails >= 2 )) && [[ -d $HOME/.config/chromium ]]; then
+    BROKEN="$HOME/.config/chromium.broken-$(date +%Y%m%d-%H%M%S)"
+    echo "$(date): moving the Chromium profile aside to $BROKEN"
+    mv "$HOME/.config/chromium" "$BROKEN"
+    ls -dt "$HOME"/.config/chromium.broken-* 2>/dev/null | tail -n +3 | xargs -r rm -rf
+    fails=0
+  fi
+  if (( fails >= 2 )); then sleep 30; else sleep 3; fi   # back off if it keeps failing
+done
 EOF
   chmod +x "$HOME/kiosk.sh"
 

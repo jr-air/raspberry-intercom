@@ -466,3 +466,20 @@ To change it later, run `intercom-room-setup --rotate` and reboot.
 | The picture is right but touches land in the mirror-image spot | Run `--rotate`, answer **No** to the touch question, and enter `swapxy,invy` (if it was `swapxy,invx`) or `swapxy,invx` (if it was `swapxy,invy`) |
 | The picture is still portrait | Check `wlr-randr` is installed (`sudo apt install wlr-randr`) |
 
+### Blank screen with only a mouse pointer
+
+That means Chromium starts and immediately quits. Since installer v2.4 the kiosk
+handles the common cause itself: if Chromium quits within 30 seconds twice in a
+row, the kiosk moves the browser profile aside to
+`~/.config/chromium.broken-<date>` and starts with a fresh one. A profile left
+over from a different Chromium version caused this on the master. You may need
+to sign in to Home Assistant once afterwards. Everything is logged in
+`~/kiosk.log`.
+
+To reset the profile by hand:
+
+```bash
+mv ~/.config/chromium ~/.config/chromium.old
+sudo systemctl restart getty@tty1
+```
+
