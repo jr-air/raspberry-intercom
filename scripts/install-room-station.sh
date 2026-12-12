@@ -29,7 +29,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.1"
+SCRIPT_VERSION="2.2"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -348,7 +348,13 @@ write_kiosk() {
 # Started by ~/.bash_profile on tty1. Settings come from intercom-room.conf.
 # shellcheck source=/dev/null
 source "$HOME/.config/intercom-room.conf"
-BROWSER=$(command -v chromium || command -v chromium-browser)
+# Everything this script and Chromium print goes to ~/kiosk.log (new each start).
+exec >"$HOME/kiosk.log" 2>&1
+echo "kiosk start $(date)"
+BROWSER=$(command -v chromium || command -v chromium-browser || true)
+if [[ -z $BROWSER ]]; then
+  echo "ERROR: Chromium is not installed (sudo apt install chromium)"; sleep 30; exit 1
+fi
 BL=$(ls -d /sys/class/backlight/* 2>/dev/null | head -n1 || true)
 if [[ -n $BL ]] && command -v swayidle >/dev/null; then
   MAX=$(cat "$BL/max_brightness")
@@ -359,8 +365,14 @@ fi
 # Rotate the screen inside cage (the touch rotation is set in config.txt).
 if [[ ${DISPLAY_ROTATE:-0} != 0 ]] && command -v wlr-randr >/dev/null; then
   OUT=$(wlr-randr 2>/dev/null | awk '/^[A-Z]/{print $1; exit}')
-  [[ -n $OUT ]] && wlr-randr --output "$OUT" --transform "$DISPLAY_ROTATE" || true
+  echo "rotating output '$OUT' by $DISPLAY_ROTATE"
+  if [[ -n $OUT ]] && timeout 5 wlr-randr --output "$OUT" --transform "$DISPLAY_ROTATE"; then
+    sleep 1   # let the new size settle before Chromium opens full screen
+  else
+    echo "WARNING: wlr-randr rotation failed - showing the dashboard unrotated"
+  fi
 fi
+echo "starting $BROWSER $DASHBOARD_URL"
 # Clear a stale profile lock left by a hostname change, a cloned card or a
 # power cut ("profile appears to be in use by another computer").
 rm -f "$HOME/.config/chromium/Singleton"* 2>/dev/null || true
