@@ -15,7 +15,7 @@ A replacement for an M&S Systems MC602 wired home intercom: a touch-screen Raspb
 | [`docs/parts-list.md`](docs/parts-list.md) / [`.csv`](docs/parts-list.csv) | Full parts list with prices (about $2,215 total) |
 | [`docs/room-station-install.md`](docs/room-station-install.md) | Step-by-step software install for a room station |
 | [`docs/design-notes.md`](docs/design-notes.md) | Why it is built this way: power, audio, cooling, Pi vs ESP32 |
-| [`scripts/install-room-station.sh`](scripts/install-room-station.sh) | One-shot installer for a room station |
+| [`scripts/install-room-station.sh`](scripts/install-room-station.sh) | One-shot installer for a room station **or the master** (it asks which) |
 | [`home-assistant/`](home-assistant) | Room panel dashboard for Home Assistant, plus do-not-disturb helpers and intercom scripts |
 | [`cad/room-faceplate/`](cad/room-faceplate) | 3D-printable room faceplate (bezel, display carrier, back plate, speaker and mic retainers, electronics shelf): STL, STEP and Fusion files |
 | [`cad/master-faceplate/`](cad/master-faceplate) | 3D-printable master faceplate for the 10.1" display (center bezel, two end caps, display carrier, speaker and mic retainers): STL, STEP and Fusion files |

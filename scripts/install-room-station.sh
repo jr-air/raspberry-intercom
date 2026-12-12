@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 # =============================================================================
-# install-room-station.sh  -  Room intercom station setup for Raspberry Pi 5
+# install-room-station.sh  -  Intercom station setup for Raspberry Pi 5
+#                             (room stations AND the master station)
 #
-# Hardware: Raspberry Pi 5 + Raspberry Pi Touch Display 2 (7")
+# Room:     Raspberry Pi 5 + Touch Display 2 (7")
 #           MAX98357A I2S amp + INMP441 I2S mic (or a USB mic)
+# Master:   Raspberry Pi 5 + Touch Display 2 (10.1")
+#           HiFiBerry Amp4 Pro + reSpeaker Flex XVF3800 (USB mic)
 # Software: Pi OS Lite 64-bit, cage + Chromium kiosk, PipeWire echo cancel,
 #           baresip SIP client registered to Asterisk on the hub.
 #
 # Usage (run as the normal user, e.g. pi - NOT with sudo):
-#   ./install-room-station.sh               Full install (asks room details)
+#   ./install-room-station.sh               Full install (asks room or master,
+#                                           then the station details)
 #   ./install-room-station.sh --reconfigure Change room / hostname / SIP
 #                                           extension only (use on cloned cards)
 #   ./install-room-station.sh --audio       Re-detect speaker/mic and rebuild
@@ -23,7 +27,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="1.3"
+SCRIPT_VERSION="2.0"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -86,7 +90,8 @@ load_conf() {
 save_conf() {
   mkdir -p "$(dirname "$CONF")"
   {
-    echo "# Intercom room station settings (written by intercom-room-setup v$SCRIPT_VERSION)"
+    echo "# Intercom station settings (written by intercom-room-setup v$SCRIPT_VERSION)"
+    printf 'STATION_TYPE=%q\n'  "${STATION_TYPE:-room}"
     printf 'ROOM=%q\n'          "$ROOM"
     printf 'STATION_HOST=%q\n'  "$STATION_HOST"
     printf 'SIP_EXT=%q\n'       "$SIP_EXT"
@@ -99,17 +104,35 @@ save_conf() {
     printf 'PSU_5A=%q\n'        "${PSU_5A:-no}"
     printf 'DIM_AFTER=%q\n'     "${DIM_AFTER:-120}"
     printf 'DIM_LEVEL=%q\n'     "${DIM_LEVEL:-15}"
+    if [[ -n ${MASTER_AMP_DB:-} ]]; then printf 'MASTER_AMP_DB=%q\n' "$MASTER_AMP_DB"; fi
   } > "$CONF"
   chmod 600 "$CONF"
 }
 
 # ---------- questions --------------------------------------------------------
+is_master() { [[ ${STATION_TYPE:-room} == master ]]; }
+
+ask_type() {
+  echo
+  echo "${c_bold}Station type${c_off}"
+  echo "  room   - 7\" display, MAX98357A amp, INMP441 or USB mic"
+  echo "  master - 10.1\" display, HiFiBerry Amp4 Pro, reSpeaker Flex USB mic"
+  while :; do
+    STATION_TYPE=$(ask "Is this a room or the master station? (room/master)" "${STATION_TYPE:-room}")
+    STATION_TYPE=${STATION_TYPE,,}
+    [[ $STATION_TYPE == room || $STATION_TYPE == master ]] && break
+    warn "Type room or master."
+  done
+}
+
 ask_identity() {
   local slug
   echo
-  echo "${c_bold}Room details${c_off}"
+  echo "${c_bold}Station details${c_off}"
+  local def_room=${ROOM:-} def_ext=${SIP_EXT:-} def_ans
+  if is_master; then def_room=${ROOM:-Master}; def_ext=${SIP_EXT:-200}; fi
   while :; do
-    ROOM=$(ask "Room name (e.g. Kitchen, Bedroom 2)" "${ROOM:-}")
+    ROOM=$(ask "Station name (e.g. Kitchen, Bedroom 2, Master)" "$def_room")
     slug=$(slugify "$ROOM")
     [[ -n $slug ]] && break
     warn "Please enter a room name."
@@ -123,7 +146,7 @@ ask_identity() {
   done
 
   while :; do
-    SIP_EXT=$(ask "SIP extension for this room (e.g. 201)" "${SIP_EXT:-}")
+    SIP_EXT=$(ask "SIP extension for this station (e.g. 201, master 200)" "$def_ext")
     [[ $SIP_EXT =~ ^[0-9]{2,6}$ ]] && break
     warn "The extension must be 2-6 digits."
   done
@@ -140,9 +163,11 @@ ask_identity() {
   done
 
   HUB_HOST=$(ask "Hub hostname or IP (Home Assistant + Asterisk)" "${HUB_HOST:-hub.local}")
-  DASHBOARD_URL=$(ask "Dashboard URL for this room" "http://$HUB_HOST:8123/room-panels/$slug")
+  DASHBOARD_URL=$(ask "Dashboard URL for this station" "${DASHBOARD_URL:-http://$HUB_HOST:8123/room-panels/$slug}")
 
-  if yesno "Auto-answer intercom calls (like the old MC602)?" "$([[ ${ANSWERMODE:-auto} == auto ]] && echo y || echo n)"; then
+  # Rooms auto-answer like the old MC602; the master rings by default.
+  if [[ -n ${ANSWERMODE:-} ]]; then def_ans=$ANSWERMODE; elif is_master; then def_ans=manual; else def_ans=auto; fi
+  if yesno "Auto-answer intercom calls (like the old MC602)?" "$([[ $def_ans == auto ]] && echo y || echo n)"; then
     ANSWERMODE=auto
   else
     ANSWERMODE=manual
@@ -152,7 +177,10 @@ ask_identity() {
 ask_hardware() {
   echo
   echo "${c_bold}Hardware${c_off}"
-  if yesno "Microphone is the INMP441 on the I2S pins? (No = USB microphone)" "$([[ ${MIC_TYPE:-i2s} == i2s ]] && echo y || echo n)"; then
+  if is_master; then
+    MIC_TYPE=usb
+    echo "Master: HiFiBerry Amp4 Pro speaker output, reSpeaker Flex USB microphone."
+  elif yesno "Microphone is the INMP441 on the I2S pins? (No = USB microphone)" "$([[ ${MIC_TYPE:-i2s} == i2s ]] && echo y || echo n)"; then
     MIC_TYPE=i2s
   else
     MIC_TYPE=usb
@@ -168,6 +196,10 @@ ask_hardware() {
 ask_psu() {
   echo
   echo "${c_bold}Power supply limit (PSU_MAX_CURRENT=5000)${c_off}"
+  if is_master; then
+    echo "The master is powered through the HiFiBerry Amp4 Pro, whose 5V regulator is"
+    echo "rated for 5A, so yes is the right answer unless you power it another way."
+  fi
   echo "A plain 5V feed (buck converter + USB-C pigtail or GPIO pins) cannot tell the"
   echo "Pi 5 how much current it can supply, so the Pi assumes 3A, shows low-power"
   echo "warnings and limits its USB ports to 600 mA. Setting PSU_MAX_CURRENT=5000 in"
@@ -176,7 +208,9 @@ ask_psu() {
   echo "rated for 5A or more, set to 5.1-5.2V. With a weaker supply the Pi will draw"
   echo "more than it can give, and can brown out, corrupt the SD card or overheat the"
   echo "converter. If unsure, say no - the station still works, with harmless warnings."
-  if yesno "Is this station powered by a 5A (or larger) 5V supply?" "$([[ ${PSU_5A:-no} == yes ]] && echo y || echo n)"; then
+  local def_psu=${PSU_5A:-}
+  [[ -z $def_psu ]] && { is_master && def_psu=yes || def_psu=no; }
+  if yesno "Is this station powered by a 5A (or larger) 5V supply?" "$([[ $def_psu == yes ]] && echo y || echo n)"; then
     PSU_5A=yes
   else
     PSU_5A=no
@@ -186,7 +220,8 @@ ask_psu() {
 print_summary() {
   echo
   echo "${c_bold}Summary${c_off}"
-  echo "  Room:            $ROOM"
+  echo "  Station type:    ${STATION_TYPE:-room}"
+  echo "  Name:            $ROOM"
   echo "  Hostname:        $STATION_HOST"
   echo "  SIP account:     $SIP_EXT@$HUB_HOST ($ANSWERMODE answer)"
   echo "  Dashboard:       $DASHBOARD_URL"
@@ -233,14 +268,23 @@ set_hostname() {
 write_boot_config() {
   info "Configuring display and audio overlays in $BOOTCFG"
   [[ -f $BOOTCFG ]] || die "$BOOTCFG not found - is this Raspberry Pi OS (Bookworm or newer)?"
-  sudo cp -n "$BOOTCFG" "$BOOTCFG.before-intercom" || true
+  [[ -f $BOOTCFG.before-intercom ]] || sudo cp "$BOOTCFG" "$BOOTCFG.before-intercom"
   sudo sed -i '/^# >>> intercom-room/,/^# <<< intercom-room/d' "$BOOTCFG"
   sudo sed -i 's/^dtparam=audio=on/dtparam=audio=off/' "$BOOTCFG"
+  # Display/audio overlays added by hand (e.g. while troubleshooting) would
+  # clash with the managed block below, so comment them out.
+  sudo sed -i -E 's/^(dtoverlay=(vc4-kms-dsi-|googlevoicehat-soundcard|max98357a|hifiberry-).*)$/# \1   # replaced by the intercom block below/' "$BOOTCFG"
 
-  local display_overlay="vc4-kms-dsi-ili9881-7inch"
+  local display_overlay audio_overlay
+  if is_master; then
+    display_overlay="vc4-kms-dsi-ili79600-10-1inch"   # Touch Display 2, 10.1"
+    audio_overlay="hifiberry-amp4pro"
+  else
+    display_overlay="vc4-kms-dsi-ili9881-7inch"       # Touch Display 2, 7"
+    audio_overlay="googlevoicehat-soundcard"
+    [[ $MIC_TYPE == usb ]] && audio_overlay="max98357a"
+  fi
   [[ $DSI_PORT == 0 ]] && display_overlay+=",dsi0"
-  local audio_overlay="googlevoicehat-soundcard"
-  [[ $MIC_TYPE == usb ]] && audio_overlay="max98357a"
 
   {
     echo "# >>> intercom-room (managed by intercom-room-setup - edit with the script)"
@@ -408,9 +452,13 @@ detect_and_write_audio() {
 
   local sink="" src=""
   for _ in $(seq 1 30); do
-    sink=$(pactl list short sinks | awk '{print $2}' | grep '^alsa_output' | grep -vi hdmi | head -n1 || true)
+    # Speaker: the on-board I2S card (MAX98357A or Amp4 Pro), never HDMI and
+    # never the USB mic's own playback device.
+    sink=$(pactl list short sinks | awk '{print $2}' | grep '^alsa_output' | grep -vi hdmi | grep -vi usb | head -n1 || true)
+    [[ -z $sink ]] && sink=$(pactl list short sinks | awk '{print $2}' | grep '^alsa_output' | grep -vi hdmi | head -n1 || true)
     if [[ $MIC_TYPE == usb ]]; then
-      src=$(pactl list short sources | awk '{print $2}' | grep '^alsa_input' | grep -i usb | head -n1 || true)
+      src=$(pactl list short sources | awk '{print $2}' | grep '^alsa_input' | grep -iE 'respeaker|xvf|seeed' | head -n1 || true)
+      [[ -z $src ]] && src=$(pactl list short sources | awk '{print $2}' | grep '^alsa_input' | grep -i usb | head -n1 || true)
     fi
     [[ -z $src ]] && src=$(pactl list short sources | awk '{print $2}' | grep '^alsa_input' | head -n1 || true)
     [[ -n $sink && -n $src ]] && break
@@ -469,10 +517,29 @@ EOF
   pactl set-default-sink ec_sink
   pactl set-default-source ec_source
   pactl set-sink-volume ec_sink 90% || true
+  is_master && limit_master_amp
 
   systemctl --user restart baresip.service || true
   touch "$AUDIO_DONE"
   echo "Audio setup complete."
+}
+
+# The Amp4 Pro can deliver about 30W per channel, far more than the master's
+# small 40 x 70 mm speakers can take. Cap its digital volume so that 100% in
+# software stays safe. Raise MASTER_AMP_DB in the .conf (e.g. -6dB) if needed.
+limit_master_amp() {
+  local card db=${MASTER_AMP_DB:--12dB}
+  card=$(aplay -l 2>/dev/null | awk -F'[ :]' '/hifiberry/ {print $2; exit}')
+  if [[ -z $card ]]; then
+    warn "HiFiBerry card not found in 'aplay -l' - is dtoverlay=hifiberry-amp4pro active?"
+    return 0
+  fi
+  if amixer -c "$card" sset Digital -- "$db" >/dev/null 2>&1; then
+    echo "Amp4 Pro digital volume capped at $db (card $card)"
+    sudo alsactl store "$card" 2>/dev/null || true
+  else
+    warn "Could not set the Amp4 Pro 'Digital' volume - check 'amixer -c $card scontrols'."
+  fi
 }
 
 # ---------- modes --------------------------------------------------------------
@@ -505,7 +572,7 @@ finish_reboot() {
 
 full_install() {
   preflight
-  echo "${c_bold}Room intercom station installer v$SCRIPT_VERSION${c_off}"
+  echo "${c_bold}Intercom station installer v$SCRIPT_VERSION${c_off}"
   if [[ -f $CONF ]]; then
     # shellcheck source=/dev/null
     source "$CONF"
@@ -515,6 +582,7 @@ full_install() {
     fi
   fi
 
+  ask_type
   ask_identity
   ask_hardware
   print_summary
@@ -585,14 +653,25 @@ reconfigure() {
     echo "  ssh-keygen -R $old_host.local"
   fi
   echo "Remember to reserve this station's IP address in your router."
-  echo "If the dashboard asks for a login, sign in as this room's Home Assistant user."
+  echo "If the dashboard asks for a login, sign in as this station's Home Assistant user."
   finish_reboot
 }
 
 show_status() {
   load_conf
-  echo "${c_bold}Station${c_off}: $ROOM - $(hostname) - extension $SIP_EXT@$HUB_HOST ($ANSWERMODE)"
+  echo "${c_bold}Station${c_off}: $ROOM (${STATION_TYPE:-room}) - $(hostname) - extension $SIP_EXT@$HUB_HOST ($ANSWERMODE)"
   echo "Dashboard: $DASHBOARD_URL"
+  echo
+  echo "${c_bold}Boot config${c_off} (display + audio overlays)"
+  grep -nE '^[[:space:]]*#?[[:space:]]*dtoverlay=(vc4-kms-dsi-|googlevoicehat|max98357a|hifiberry)' "$BOOTCFG" 2>/dev/null | sed 's/^/  /' || echo "  none found"
+  local want_disp want_audio
+  if is_master; then want_disp=ili79600-10-1inch; want_audio=hifiberry-amp4pro
+  else want_disp=ili9881-7inch; want_audio=$([[ ${MIC_TYPE:-i2s} == usb ]] && echo max98357a || echo googlevoicehat-soundcard); fi
+  grep -q "^dtoverlay=vc4-kms-dsi-$want_disp" "$BOOTCFG" 2>/dev/null \
+    && echo "  Display overlay: OK ($want_disp)" || echo "  Display overlay: ${c_yellow}expected $want_disp${c_off}"
+  grep -q "^dtoverlay=$want_audio" "$BOOTCFG" 2>/dev/null \
+    && echo "  Audio overlay:   OK ($want_audio)" || echo "  Audio overlay:   ${c_yellow}expected $want_audio${c_off}"
+  echo "  Sound cards:"; aplay -l 2>/dev/null | grep '^card' | sed 's/^/    /' || true
   echo
   echo "${c_bold}Audio${c_off}"
   if [[ -f $AUDIO_DONE ]]; then echo "  Echo-cancel setup: done"; else echo "  Echo-cancel setup: NOT done (run: $INSTALL_PATH --audio)"; fi

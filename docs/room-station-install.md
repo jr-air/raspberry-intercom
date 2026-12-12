@@ -1,6 +1,6 @@
 # Room Intercom Station: Raspberry Pi 5 Software Install
 
-> **Shortcut:** [`scripts/install-room-station.sh`](../scripts/install-room-station.sh) runs Steps 2–7 automatically and asks for the room name, hostname and SIP extension. This page explains what it does and how to do each step by hand.
+> **Shortcut:** [`scripts/install-room-station.sh`](../scripts/install-room-station.sh) runs Steps 2–7 automatically and asks for the room name, hostname and SIP extension. It also sets up the **master station**: see [Installing the master station](#installing-the-master-station) at the end. This page explains what it does and how to do each step by hand.
 
 ## Overview
 
@@ -410,3 +410,40 @@ sudo reboot
 
 4. Reserve the new station's IP in your router. If you used a per-room Home Assistant login rather than `trusted_networks`, sign the panel out and back in as that room's user.
 5. Keep `room-station.img`: if a card ever fails, write a new one from it and repeat step 3.
+
+## Installing the master station
+
+Use the same script and answer **master** to the first question. The steps and
+settings are the same as a room except for these:
+
+| | Room | Master |
+| --- | --- | --- |
+| Display overlay | `vc4-kms-dsi-ili9881-7inch` | `vc4-kms-dsi-ili79600-10-1inch` (Touch Display 2, 10.1") |
+| Audio overlay | `googlevoicehat-soundcard` (or `max98357a` with a USB mic) | `hifiberry-amp4pro` |
+| Microphone | INMP441 on I2S (or USB) | reSpeaker Flex XVF3800 over USB |
+| Echo cancel | MAX98357A out + INMP441 in | Amp4 Pro out + reSpeaker in |
+| Speaker volume | 90% | 90%, with the Amp4 Pro's own **Digital** level capped at -12 dB so the small speakers can't be overdriven |
+| Defaults | extension 2xx, auto-answer on | extension 200, Master, auto-answer off |
+| `PSU_MAX_CURRENT=5000` | Only with a 5A buck | Yes: the Amp4 Pro supplies 5A |
+
+If the ribbon is in the Pi's **CAM/DISP 0** port, the script adds `,dsi0` to the
+display overlay, the same as for a room (it asks which port you used).
+
+**Already ran the room version on the master?** Copy the new script over and run
+it again. When it asks *"Only change room / hostname / SIP extension?"*, answer
+**No**, then choose **master**. It replaces the 7" display and room audio
+settings, and comments out any display or audio `dtoverlay=` lines you added by
+hand, so they don't clash. Check the result with:
+
+```bash
+intercom-room-setup --status
+```
+
+The **Boot config** section should show the 10.1" display overlay and
+`hifiberry-amp4pro` as **OK**, and the sound card list should include the
+HiFiBerry and the reSpeaker.
+
+To raise or lower the master's speaker limit, add `MASTER_AMP_DB=-6dB` (louder)
+or `MASTER_AMP_DB=-18dB` (quieter) to `~/.config/intercom-room.conf`, then run
+`intercom-room-setup --audio`.
+
