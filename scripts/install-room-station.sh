@@ -29,7 +29,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.2"
+SCRIPT_VERSION="2.3"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -657,8 +657,9 @@ full_install() {
   info "Installing packages"
   install_pkgs pipewire pipewire-pulse pipewire-alsa wireplumber libspa-0.2-modules \
                pulseaudio-utils alsa-utils cage swayidle wlr-randr baresip unattended-upgrades
-  # Browser: package name differs between Pi OS releases.
-  apt_get install chromium-browser || apt_get install chromium || die "Could not install Chromium."
+  # Browser: Pi OS Trixie and later ship 'chromium'; only Bookworm needs the
+  # older 'chromium-browser' name.
+  apt_get install chromium || apt_get install chromium-browser || die "Could not install Chromium."
 
   info "Keeping audio services running without a login"
   sudo loginctl enable-linger "$USER"
