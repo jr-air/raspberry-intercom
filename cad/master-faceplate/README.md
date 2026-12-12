@@ -1,7 +1,7 @@
 # Master faceplate
 
 For the old M&S master's wall box (about 360 W x 185 H x 100 D mm, with the
-mounting screws at mid-height about 376 mm apart). It holds the 10.1"
+mounting screws at mid-height, **379.4 mm** apart center to center, measured). It holds the 10.1"
 Raspberry Pi Touch Display 2 in landscape, two 40 x 70 mm speakers and a
 reSpeaker Flex XVF3800 Linear-4 mic.
 
@@ -85,6 +85,6 @@ mic board and Pi stack:
 
 - **Confirm the mic board width.** Seeed does not publish it. If it is wider
   than 20 mm, tell Claude and the pocket will be resized.
-- **Check the wall-screw spacing.** Measure center to center on the box; the
-  model uses 376 mm. If yours differs, the tube positions need moving.
+- **Wall-screw spacing** is set to the measured 379.4 mm (tubes at X = ±189.7).
+  Each tube can still move about 3 mm in or out if needed.
 - **Check your speakers.** Make sure the frame is 40 x 70 mm and no deeper than 22 mm.
