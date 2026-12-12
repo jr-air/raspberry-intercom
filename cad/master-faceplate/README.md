@@ -34,6 +34,10 @@ The seams sit just outside the display glass on each side.
   **display carrier** bears on the display's four M2.5 mounting bosses (M2.5 x 6,
   from the back). It is then screwed to **5 posts** in the center bezel with
   M3 x 8 self-tapping screws. The posts sit outside the glass, above and below it.
+- **Why the display screw holes are slots:** the display's four mounting holes
+  are 160 x 121.8 mm apart but sit **2.4 mm off-center** from the glass along the
+  long edge. Turning the display 180 degrees moves them 4.75 mm. The carrier's
+  M2.5 holes are 4.75 mm slots, so the display can go in either way up.
 - **End caps:** each one bolts to the center bezel through the 4 mm joining ribs
   with **3 x M3 x 12 bolts + nuts**.
 - **Wall:** the two wall-box screws go through the tubes in the end caps
