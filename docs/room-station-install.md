@@ -425,6 +425,7 @@ settings are the same as a room except for these:
 | Speaker volume | 90% | 90%, with the Amp4 Pro's own **Digital** level capped at -12 dB so the small speakers can't be overdriven |
 | Defaults | extension 2xx, auto-answer on | extension 200, Master, auto-answer off |
 | `PSU_MAX_CURRENT=5000` | Only with a 5A buck | Yes: the Amp4 Pro supplies 5A |
+| Screen rotation | 0 (portrait) | 90 (landscape; the 10.1" panel is portrait out of the box). The touch rotation is set to match. Use 270 if the picture is upside down |
 
 If the ribbon is in the Pi's **CAM/DISP 0** port, the script adds `,dsi0` to the
 display overlay, the same as for a room (it asks which port you used).
@@ -446,4 +447,22 @@ HiFiBerry and the reSpeaker.
 To raise or lower the master's speaker limit, add `MASTER_AMP_DB=-6dB` (louder)
 or `MASTER_AMP_DB=-18dB` (quieter) to `~/.config/intercom-room.conf`, then run
 `intercom-room-setup --audio`.
+
+### Rotating the screen
+
+The 10.1" panel is natively portrait (1200 x 1920), so the master turns it
+landscape in two places:
+
+- **Picture:** `kiosk.sh` runs `wlr-randr --output DSI-1 --transform 90` inside
+  cage before Chromium starts.
+- **Touch:** the display overlay gets matching touch options, e.g.
+  `dtoverlay=vc4-kms-dsi-ili79600-10-1inch,swapxy,invx` for 90.
+
+To change it later, run `intercom-room-setup --rotate` and reboot.
+
+| If after the reboot... | Fix |
+| --- | --- |
+| The picture is upside down | Run `--rotate` and switch 90 to 270 (or back) |
+| The picture is right but touches land in the mirror-image spot | Run `--rotate`, answer **No** to the touch question, and enter `swapxy,invy` (if it was `swapxy,invx`) or `swapxy,invx` (if it was `swapxy,invy`) |
+| The picture is still portrait | Check `wlr-randr` is installed (`sudo apt install wlr-randr`) |
 

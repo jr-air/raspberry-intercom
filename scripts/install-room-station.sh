@@ -20,6 +20,8 @@
 #   ./install-room-station.sh --status      Show what is configured / running
 #   ./install-room-station.sh --psu         Change the 5A supply setting
 #                                           (bootloader PSU_MAX_CURRENT)
+#   ./install-room-station.sh --rotate      Change the screen rotation (and
+#                                           the matching touch rotation)
 #
 # After a full install the Pi reboots; a one-time service then finds the
 # speaker and mic, sets up echo cancellation and starts the intercom.
@@ -27,7 +29,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.0"
+SCRIPT_VERSION="2.1"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -101,6 +103,8 @@ save_conf() {
     printf 'ANSWERMODE=%q\n'    "$ANSWERMODE"
     printf 'MIC_TYPE=%q\n'      "$MIC_TYPE"
     printf 'DSI_PORT=%q\n'      "$DSI_PORT"
+    printf 'DISPLAY_ROTATE=%q\n' "${DISPLAY_ROTATE:-0}"
+    printf 'TOUCH_PARAMS=%q\n'  "${TOUCH_PARAMS:-auto}"
     printf 'PSU_5A=%q\n'        "${PSU_5A:-no}"
     printf 'DIM_AFTER=%q\n'     "${DIM_AFTER:-120}"
     printf 'DIM_LEVEL=%q\n'     "${DIM_LEVEL:-15}"
@@ -190,7 +194,39 @@ ask_hardware() {
     [[ $DSI_PORT == 0 || $DSI_PORT == 1 ]] && break
   done
 
+  ask_rotation
   ask_psu
+}
+
+ask_rotation() {
+  local def=${DISPLAY_ROTATE:-}
+  [[ -z $def ]] && { is_master && def=90 || def=0; }
+  echo
+  echo "${c_bold}Screen rotation${c_off}"
+  echo "The 10.1\" display is portrait (1200x1920) out of the box; the master mounts it"
+  echo "landscape, so it needs 90 or 270. Rooms are portrait: 0 (or 180 if upside down)."
+  echo "If the picture comes out upside down, run: $INSTALL_PATH --rotate"
+  while :; do
+    DISPLAY_ROTATE=$(ask "Rotation in degrees (0, 90, 180, 270)" "$def")
+    [[ $DISPLAY_ROTATE =~ ^(0|90|180|270)$ ]] && break
+    warn "Use 0, 90, 180 or 270."
+  done
+  TOUCH_PARAMS=${TOUCH_PARAMS:-auto}
+}
+
+# Touch controller parameters for the display overlay, matching the rotation.
+# The kernel inverts first, then swaps X/Y. TOUCH_PARAMS overrides (or "none").
+touch_params() {
+  if [[ ${TOUCH_PARAMS:-auto} != auto ]]; then
+    [[ $TOUCH_PARAMS == none ]] || printf ',%s' "$TOUCH_PARAMS"
+    return 0
+  fi
+  case ${DISPLAY_ROTATE:-0} in
+    90)  printf ',swapxy,invx' ;;
+    180) printf ',invx,invy' ;;
+    270) printf ',swapxy,invy' ;;
+    *)   : ;;
+  esac
 }
 
 ask_psu() {
@@ -227,6 +263,7 @@ print_summary() {
   echo "  Dashboard:       $DASHBOARD_URL"
   [[ -n ${MIC_TYPE:-} ]] && echo "  Mic:             $MIC_TYPE"
   [[ -n ${DSI_PORT:-} ]] && echo "  Display port:    DISP $DSI_PORT"
+  echo "  Rotation:        ${DISPLAY_ROTATE:-0} degrees (touch: ${TOUCH_PARAMS:-auto})"
   [[ -n ${PSU_5A:-} ]] && echo "  5A supply:       $PSU_5A$([[ ${PSU_5A:-} == yes ]] && echo ' (PSU_MAX_CURRENT=5000 will be set)')"
   echo
 }
@@ -285,6 +322,7 @@ write_boot_config() {
     [[ $MIC_TYPE == usb ]] && audio_overlay="max98357a"
   fi
   [[ $DSI_PORT == 0 ]] && display_overlay+=",dsi0"
+  display_overlay+=$(touch_params)
 
   {
     echo "# >>> intercom-room (managed by intercom-room-setup - edit with the script)"
@@ -317,6 +355,11 @@ if [[ -n $BL ]] && command -v swayidle >/dev/null; then
   echo "$MAX" > "$BL/brightness" 2>/dev/null || true
   swayidle -w timeout "${DIM_AFTER:-120}" "echo ${DIM_LEVEL:-15} > $BL/brightness" \
                  resume "echo $MAX > $BL/brightness" &
+fi
+# Rotate the screen inside cage (the touch rotation is set in config.txt).
+if [[ ${DISPLAY_ROTATE:-0} != 0 ]] && command -v wlr-randr >/dev/null; then
+  OUT=$(wlr-randr 2>/dev/null | awk '/^[A-Z]/{print $1; exit}')
+  [[ -n $OUT ]] && wlr-randr --output "$OUT" --transform "$DISPLAY_ROTATE" || true
 fi
 # Clear a stale profile lock left by a hostname change, a cloned card or a
 # power cut ("profile appears to be in use by another computer").
@@ -601,7 +644,7 @@ full_install() {
 
   info "Installing packages"
   install_pkgs pipewire pipewire-pulse pipewire-alsa wireplumber libspa-0.2-modules \
-               pulseaudio-utils alsa-utils cage swayidle baresip unattended-upgrades
+               pulseaudio-utils alsa-utils cage swayidle wlr-randr baresip unattended-upgrades
   # Browser: package name differs between Pi OS releases.
   apt_get install chromium-browser || apt_get install chromium || die "Could not install Chromium."
 
@@ -697,10 +740,22 @@ case "${1:-}" in
   --finish)        exec >>"$LOG" 2>&1; detect_and_write_audio ;;
   --audio)         exec > >(tee -a "$LOG") 2>&1; rm -f "$AUDIO_DONE"; detect_and_write_audio ;;
   --status)        show_status ;;
+  --rotate)        preflight; load_conf
+                   DISPLAY_ROTATE=""; ask_rotation
+                   if yesno "Touch: work it out from the rotation (recommended)? No = enter touch options by hand" y; then
+                     TOUCH_PARAMS=auto
+                   else
+                     TOUCH_PARAMS=$(ask "Touch options, comma separated (swapxy,invx,invy) or none" "none")
+                   fi
+                   save_conf
+                   exec > >(tee -a "$LOG") 2>&1
+                   command -v wlr-randr >/dev/null || install_pkgs wlr-randr
+                   write_boot_config; write_kiosk
+                   echo "Reboot to apply: sudo reboot" ;;
   --psu)           preflight; load_conf
                    PSU_5A=""; ask_psu; save_conf
                    exec > >(tee -a "$LOG") 2>&1; write_psu_limit
                    echo "Reboot to apply: sudo reboot" ;;
-  -h|--help)       sed -n '2,23p' "${BASH_SOURCE[0]}" ;;
+  -h|--help)       sed -n '2,28p' "${BASH_SOURCE[0]}" ;;
   *)               die "Unknown option '$1'. Use --help." ;;
 esac
