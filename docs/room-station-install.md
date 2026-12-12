@@ -106,7 +106,7 @@ sudo reboot
 
 The MAX98357A amp and INMP441 mic share one I2S bus, and the built-in `googlevoicehat-soundcard` overlay drives both as a single 48 kHz sound card with no extra drivers.
 
-**Wiring** (physical pin numbers on the Pi's 40-pin header):
+**Wiring** (physical pin numbers on the Pi's 40-pin header; see the [wiring diagram](wiring.md#2-room-station-x7) for the full picture):
 
 | Signal | Pi pin (GPIO) | MAX98357A amp | INMP441 mic |
 | --- | --- | --- | --- |
@@ -115,8 +115,8 @@ The MAX98357A amp and INMP441 mic share one I2S bus, and the built-in `googlevoi
 | Audio out (Pi → amp) | 40 (GPIO21) | DIN | — |
 | Audio in (mic → Pi) | 38 (GPIO20) | — | SD |
 | Amp enable | 36 (GPIO16) | SD | — |
-| Power | 5V from the buck / pin 1 (3.3V) | VIN (5V) | VDD (3.3V) |
-| Ground | any GND, e.g. 39 | GND | GND and L/R |
+| Power | pin 2 (5V) / pin 1 (3.3V) | VIN (pin 2) | VDD (pin 1, 3.3V only) |
+| Ground | pins 34 and 39 | GND (pin 34) | GND and L/R (pin 39) |
 
 Tying the mic's L/R pin to ground makes it the left channel. Leave the amp's GAIN pin unconnected for 9 dB; tie it to GND through a 100 kΩ resistor for 15 dB if the speaker is too quiet.
 

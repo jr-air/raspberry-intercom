@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560" font-family="Arial, Helvetica, sans-serif">
+<rect width="1280" height="560" fill="#ffffff"/>
+<text x="20" y="34" font-size="22" font-weight="bold" fill="#111">Power distribution at the master location</text>
+<rect x="20" y="80" width="170" height="90" rx="8" fill="#fff6e0" stroke="#333" stroke-width="1.5"/>
+<text x="105.0" y="102" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">110V circuit</text>
+<text x="105.0" y="120" font-size="12" text-anchor="middle" fill="#444">old MC602 feed</text>
+<text x="105.0" y="135" font-size="12" text-anchor="middle" fill="#444">(breaker OFF to work)</text>
+<rect x="260" y="70" width="230" height="130" rx="8" fill="#f4f4f4" stroke="#333" stroke-width="1.5"/>
+<text x="375.0" y="92" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">Mean Well LRS-150-24</text>
+<text x="375.0" y="110" font-size="12" text-anchor="middle" fill="#444">24V 6.5A, in a closed</text>
+<text x="375.0" y="125" font-size="12" text-anchor="middle" fill="#444">enclosure, terminal cover on</text>
+<polyline points="190,110 260,110" fill="none" stroke="#b8860b" stroke-width="3" stroke-linejoin="round"/>
+<text x="225" y="102" font-size="11.5" text-anchor="middle" fill="#b8860b" font-weight="bold">L</text>
+<polyline points="190,130 260,130" fill="none" stroke="#2e5bd8" stroke-width="3" stroke-linejoin="round"/>
+<text x="225" y="145" font-size="11.5" text-anchor="middle" fill="#2e5bd8" font-weight="bold">N</text>
+<polyline points="190,150 260,150" fill="none" stroke="#2ca02c" stroke-width="3" stroke-linejoin="round"/>
+<text x="225" y="166" font-size="11.5" text-anchor="middle" fill="#2ca02c" font-weight="bold">G</text>
+<circle cx="490" cy="150" r="3.5" fill="#333"/>
+<text x="482" y="154" font-size="12.5" text-anchor="end" fill="#111">+V</text>
+<circle cx="490" cy="175" r="3.5" fill="#333"/>
+<text x="482" y="179" font-size="12.5" text-anchor="end" fill="#111">-V</text>
+<rect x="580" y="60" width="220" height="460" rx="8" fill="#f4f4f4" stroke="#333" stroke-width="1.5"/>
+<text x="690.0" y="82" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">Fuse block + 0V bus</text>
+<text x="690.0" y="100" font-size="12" text-anchor="middle" fill="#444">one 2A fuse per run</text>
+<polyline points="490,150 580,150" fill="none" stroke="#7b3fb5" stroke-width="4" stroke-linejoin="round"/>
+<text x="535" y="142" font-size="11.5" text-anchor="middle" fill="#7b3fb5" font-weight="bold">+24V</text>
+<polyline points="490,175 580,175" fill="none" stroke="#222222" stroke-width="4" stroke-linejoin="round"/>
+<text x="535" y="192" font-size="11.5" text-anchor="middle" fill="#222222" font-weight="bold">0V</text>
+<circle cx="800" cy="210" r="3.5" fill="#333"/>
+<text x="792" y="214" font-size="12.5" text-anchor="end" fill="#111">F1 2A</text>
+<polyline points="800,210 1010,210" fill="none" stroke="#7b3fb5" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="800,222 1010,222" fill="none" stroke="#222222" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="1020" y="220" font-size="12.5" fill="#111" text-anchor="start">Kitchen: pair A (+24V / 0V)</text>
+<circle cx="800" cy="248" r="3.5" fill="#333"/>
+<text x="792" y="252" font-size="12.5" text-anchor="end" fill="#111">F2 2A</text>
+<polyline points="800,248 1010,248" fill="none" stroke="#7b3fb5" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="800,260 1010,260" fill="none" stroke="#222222" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="1020" y="258" font-size="12.5" fill="#111" text-anchor="start">Living: pair A (+24V / 0V)</text>
+<circle cx="800" cy="286" r="3.5" fill="#333"/>
+<text x="792" y="290" font-size="12.5" text-anchor="end" fill="#111">F3 2A</text>
+<polyline points="800,286 1010,286" fill="none" stroke="#7b3fb5" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="800,298 1010,298" fill="none" stroke="#222222" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="1020" y="296" font-size="12.5" fill="#111" text-anchor="start">Gameroom: pair A (+24V / 0V)</text>
+<circle cx="800" cy="324" r="3.5" fill="#333"/>
+<text x="792" y="328" font-size="12.5" text-anchor="end" fill="#111">F4 2A</text>
+<polyline points="800,324 1010,324" fill="none" stroke="#7b3fb5" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="800,336 1010,336" fill="none" stroke="#222222" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="1020" y="334" font-size="12.5" fill="#111" text-anchor="start">Main bedroom: pair A (+24V / 0V)</text>
+<circle cx="800" cy="362" r="3.5" fill="#333"/>
+<text x="792" y="366" font-size="12.5" text-anchor="end" fill="#111">F5 2A</text>
+<polyline points="800,362 1010,362" fill="none" stroke="#7b3fb5" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="800,374 1010,374" fill="none" stroke="#222222" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="1020" y="372" font-size="12.5" fill="#111" text-anchor="start">Bedroom 2: pair A (+24V / 0V)</text>
+<circle cx="800" cy="400" r="3.5" fill="#333"/>
+<text x="792" y="404" font-size="12.5" text-anchor="end" fill="#111">F6 2A</text>
+<polyline points="800,400 1010,400" fill="none" stroke="#7b3fb5" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="800,412 1010,412" fill="none" stroke="#222222" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="1020" y="410" font-size="12.5" fill="#111" text-anchor="start">Bedroom 3: pair A (+24V / 0V)</text>
+<circle cx="800" cy="438" r="3.5" fill="#333"/>
+<text x="792" y="442" font-size="12.5" text-anchor="end" fill="#111">F7 2A</text>
+<polyline points="800,438 1010,438" fill="none" stroke="#7b3fb5" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="800,450 1010,450" fill="none" stroke="#222222" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="1020" y="448" font-size="12.5" fill="#111" text-anchor="start">Office: pair A (+24V / 0V)</text>
+<circle cx="800" cy="476" r="3.5" fill="#333"/>
+<text x="792" y="480" font-size="12.5" text-anchor="end" fill="#111">F8 2A</text>
+<polyline points="800,476 1010,476" fill="none" stroke="#7b3fb5" stroke-width="2.5" stroke-linejoin="round"/>
+<polyline points="800,488 1010,488" fill="none" stroke="#222222" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="1020" y="486" font-size="12.5" fill="#111" text-anchor="start">Door station: pair A (+24V / 0V)</text>
+<line x1="30" y1="260" x2="60" y2="260" stroke="#b8860b" stroke-width="3"/>
+<text x="68" y="264" font-size="12" fill="#333" text-anchor="start">line (hot)</text>
+<line x1="30" y1="280" x2="60" y2="280" stroke="#7b3fb5" stroke-width="3"/>
+<text x="68" y="284" font-size="12" fill="#333" text-anchor="start">+24V</text>
+<line x1="30" y1="300" x2="60" y2="300" stroke="#222222" stroke-width="3"/>
+<text x="68" y="304" font-size="12" fill="#333" text-anchor="start">0V</text>
+<text x="30" y="360" font-size="12" fill="#333" text-anchor="start">Label both ends of every run.</text>
+<text x="30" y="378" font-size="12" fill="#333" text-anchor="start">The master itself is NOT on this</text>
+<text x="30" y="396" font-size="12" fill="#333" text-anchor="start">supply: it has its own 20V brick.</text>
+<text x="30" y="414" font-size="12" fill="#333" text-anchor="start"></text>
+<text x="30" y="432" font-size="12" fill="#333" text-anchor="start">Mains wiring: if you are not</text>
+<text x="30" y="450" font-size="12" fill="#333" text-anchor="start">comfortable with 110V, have an</text>
+<text x="30" y="468" font-size="12" fill="#333" text-anchor="start">electrician fit the supply, or use</text>
+<text x="30" y="486" font-size="12" fill="#333" text-anchor="start">a plug-in 24V supply instead.</text>
+</svg>
