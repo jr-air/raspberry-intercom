@@ -483,3 +483,29 @@ mv ~/.config/chromium ~/.config/chromium.old
 sudo systemctl restart getty@tty1
 ```
 
+## Updating a station after `git pull`
+
+The installer copies itself to `/usr/local/bin/intercom-room-setup` (the
+`intercom-room-setup` command, also used by the one-time audio service). A
+`git pull` only updates the copy in your checkout, so run the new copy once:
+
+```bash
+cd ~/raspberry-intercom
+git pull
+./scripts/install-room-station.sh --update
+```
+
+`--update`:
+
+1. Installs the new version as `intercom-room-setup` (it prints `v2.4 -> v2.5`, for example).
+2. Keeps all your saved answers (`~/.config/intercom-room.conf`), adding any new
+   settings with their defaults.
+3. Rewrites the kiosk script and the managed block in `config.txt`.
+4. Restarts the screen, or tells you to reboot if the boot settings changed.
+
+It doesn't reinstall packages or re-detect the audio. For a new audio setup, run
+`intercom-room-setup --audio`. Running any other option (`--rotate`, `--psu`,
+`--reconfigure`) from the checkout also installs the new version first.
+
+`intercom-room-setup --status` shows which version is installed on the first line.
+

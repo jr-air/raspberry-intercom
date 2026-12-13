@@ -22,6 +22,9 @@
 #                                           (bootloader PSU_MAX_CURRENT)
 #   ./install-room-station.sh --rotate      Change the screen rotation (and
 #                                           the matching touch rotation)
+#   ./install-room-station.sh --update      After 'git pull': install this
+#                                           version and refresh the kiosk and
+#                                           boot settings, keeping your answers
 #
 # After a full install the Pi reboots; a one-time service then finds the
 # speaker and mic, sets up echo cancellation and starts the intercom.
@@ -29,7 +32,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.4"
+SCRIPT_VERSION="2.5"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -626,13 +629,42 @@ preflight() {
     warn "This does not look like a Raspberry Pi 5 ($(tr -d '\0' </proc/device-tree/model 2>/dev/null || echo unknown))."
     yesno "Continue anyway?" n || exit 1
   fi
+  # Running a newer copy (e.g. from a git checkout)? Make it the installed one,
+  # so intercom-room-setup and the --finish service use the same version.
+  install_self
 }
 
 install_self() {
-  local src
+  local src old
   src=$(readlink -f "${BASH_SOURCE[0]}")
   if [[ $src != "$INSTALL_PATH" ]]; then
+    old=$(sed -n 's/^SCRIPT_VERSION="\(.*\)"/\1/p' "$INSTALL_PATH" 2>/dev/null || true)
     sudo install -m 0755 "$src" "$INSTALL_PATH"
+    if [[ -n $old && $old != "$SCRIPT_VERSION" ]]; then
+      echo "Updated $INSTALL_PATH: v$old -> v$SCRIPT_VERSION"
+    fi
+  fi
+}
+
+update_station() {
+  preflight
+  load_conf
+  exec > >(tee -a "$LOG") 2>&1
+  echo "Refreshing station '$ROOM' with installer v$SCRIPT_VERSION (your saved answers are kept)"
+  local before after
+  before=$(md5sum "$BOOTCFG" 2>/dev/null | cut -d' ' -f1)
+  command -v wlr-randr >/dev/null || install_pkgs wlr-randr
+  if [[ -z ${DISPLAY_ROTATE:-} ]] && is_master; then DISPLAY_ROTATE=90; fi
+  save_conf            # adds any settings new in this version, with defaults
+  write_boot_config
+  write_kiosk
+  after=$(md5sum "$BOOTCFG" 2>/dev/null | cut -d' ' -f1)
+  if [[ $before != "$after" ]]; then
+    echo "Boot settings changed - reboot to apply: sudo reboot"
+  else
+    echo "Restarting the screen..."
+    sudo systemctl restart getty@tty1 || true
+    echo "Done. No reboot needed."
   fi
 }
 
@@ -736,7 +768,7 @@ reconfigure() {
 
 show_status() {
   load_conf
-  echo "${c_bold}Station${c_off}: $ROOM (${STATION_TYPE:-room}) - $(hostname) - extension $SIP_EXT@$HUB_HOST ($ANSWERMODE)"
+  echo "${c_bold}Station${c_off}: $ROOM (${STATION_TYPE:-room}) - $(hostname) - extension $SIP_EXT@$HUB_HOST ($ANSWERMODE) - installer v$SCRIPT_VERSION"
   echo "Dashboard: $DASHBOARD_URL"
   echo
   echo "${c_bold}Boot config${c_off} (display + audio overlays)"
@@ -774,6 +806,7 @@ case "${1:-}" in
   --finish)        exec >>"$LOG" 2>&1; detect_and_write_audio ;;
   --audio)         exec > >(tee -a "$LOG") 2>&1; rm -f "$AUDIO_DONE"; detect_and_write_audio ;;
   --status)        show_status ;;
+  --update)        update_station ;;
   --rotate)        preflight; load_conf
                    DISPLAY_ROTATE=""; ask_rotation
                    if yesno "Touch: work it out from the rotation (recommended)? No = enter touch options by hand" y; then
@@ -790,6 +823,6 @@ case "${1:-}" in
                    PSU_5A=""; ask_psu; save_conf
                    exec > >(tee -a "$LOG") 2>&1; write_psu_limit
                    echo "Reboot to apply: sudo reboot" ;;
-  -h|--help)       sed -n '2,28p' "${BASH_SOURCE[0]}" ;;
+  -h|--help)       sed -n '2,31p' "${BASH_SOURCE[0]}" ;;
   *)               die "Unknown option '$1'. Use --help." ;;
 esac
