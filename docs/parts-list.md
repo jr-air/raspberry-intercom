@@ -30,7 +30,7 @@ The same data is in [parts-list.csv](parts-list.csv) for spreadsheets.
 | Master power: 20V 4A supply (runs off the 110V) | 1 | $35.00 | $35.00 | Estimate | HiFiBerry / Mean Well | Keeps the master's audio off the shared 24V bus. 12-20V is recommended with 4 ohm speakers. Needs a receptacle at the master location. |
 | Master speakers: PUI Audio AS07104PO-LW152-R, 71 x 41 x 26 mm, 4 ohm, 3W (5W max), 86 dBA, wire leads | 4 | $6.18 | $24.72 | Listed | [DigiKey 668-1444-ND](https://www.digikey.com/en/products/detail/pui-audio-inc/AS07104PO-LW152-R/4835136) | Two stacked in each end cap of the master faceplate, wired in series per side (8 ohm per channel) |
 | Master mic: reSpeaker Flex XVF3800 Linear-4 (USB) | 1 | $54.90 | $54.90 | Listed | [Seeed Studio](https://www.seeedstudio.com/reSpeaker-Flex-XVF3800-Linear-4-p-6738.html) | 4 mics in a 110 mm row with 180 degree front pickup. The mic board sits behind the slots above the display, and the core board goes in the wall box on its 20 cm ribbon. Replaces the round 99 mm XVF3800, which does not fit. |
-| Master hardware: M3 x 12 bolts + nuts (6), M3 x 8 self-tapping (13), M2.5 x 6 (4), 2 wall-box screws, foam tape | 1 | $5.00 | $5.00 | Estimate | Amazon / hardware store | See cad/master-faceplate/README.md. |
+| Master hardware: M3 x 12 bolts + nuts (6), M3 x 8 self-tapping (11), M3 x 5-6 self-tapping (8), M2.5 x 6 (4), 2 wall-box screws, foam tape, 1 mm closed-cell foam (mic gasket) | 1 | $5.00 | $5.00 | Estimate | Amazon / hardware store | See cad/master-faceplate/README.md. |
 
 ## Door station ($52.00)
 

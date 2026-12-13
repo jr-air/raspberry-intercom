@@ -22,7 +22,7 @@ out of the wall, and the wall surface is Z = 0.
 | `master-end-cap-left.stl` | 1 | 70 x 225 x 24.4 | Front face down |
 | `master-display-carrier.stl` | 1 | 188 x 184 x 4 | Flat |
 | `master-speaker-retainer.stl` | 2 | 16 x 174 x 3 | Flat |
-| `master-mic-retainer.stl` | 1 | 142 x 10 x 10 | On its side (10 mm face down) |
+| `master-core-board-bracket.stl` | 1 | 80 x 16 x 59.5 | Plate face down (posts up) |
 
 The plate is split into three pieces because the H2S prints at most 340 mm.
 The seams sit just outside the display glass on each side.
@@ -51,11 +51,24 @@ The seams sit just outside the display glass on each side.
   speakers reach about 8 mm into the wall box.
 - **Speaker wiring:** wire each side's pair **in series** (top + to the amp +,
   top - to bottom +, bottom - to the amp -), giving 8 ohm per channel.
-- **Mic:** the linear mic board (110 mm long, up to 20 mm wide, mics facing the
-  front) sits in the pocket behind the four slots above the display. The mic
-  retainer bridge presses it in place (2 x M3 x 8 self-tapping). Add a thin foam
-  pad if the board rattles. The core board goes in the wall box on the 20 cm
-  ribbon cable.
+- **Mic board** (from Seeed's STEP: 110 x 11 x 1.5 mm): its mics are bottom-port, so
+  they listen through holes in the board's **plain side** (the side without parts).
+  That side goes **flat against the mic platform** behind the four front slots, with
+  the parts and the ribbon socket facing the wall. Two **M3 x 5** self-tapping screws
+  go through the board's own mounting holes into the platform (the pilots stop 1.4 mm
+  short of the front). A 2 mm sound channel through the platform lines up with each
+  mic. For the best pickup, put a **0.5-1 mm closed-cell foam gasket** between board
+  and platform, with a 3 mm hole at each mic, so sound can only reach the mics
+  through the slots and not from inside the case.
+- **Core board** (70.5 x 52.2 mm): it stands upright on the **core board bracket**,
+  an L bracket that screws to the back of the display carrier's top bar
+  (2 x M3 x 6 self-tapping) and hangs about 55 mm into the wall box, above the Pi.
+  The board's parts face up toward the top of the box and its USB-C port points
+  down into the box, ready for a cable to the Pi. Four **M3 x 6** self-tapping screws
+  hold it on 4 mm posts.
+- **Mic ribbon:** the 20 cm ribbon runs from the mic board's socket, over the top
+  edge of the carrier through the **notch** on its right side, and down to the core
+  board. Don't fold it sharply; a gentle loop is fine.
 
 ## Ventilation
 
@@ -73,27 +86,30 @@ of anything mounted above the plate.
    the DSI ribbon and display power.
 2. Put the display face-down into the center bezel and fit the display carrier.
    Fit the 4 x M2.5 into the display bosses first, then the 5 x M3 into the posts.
-3. Fit the mic board and its retainer, then the speakers and their retainers in
-   the end caps.
+3. Fit the mic board (gasket, then 2 screws), screw the core board to its bracket
+   and the bracket to the carrier, and connect the ribbon. Then fit the speakers
+   and their retainers in the end caps.
 4. Bolt both end caps to the center bezel (3 bolts each side).
 5. Connect the wiring in the wall box, then screw the plate to the box.
 
 ## Checks done
 
 The model was checked against Raspberry Pi's 10.1" Touch Display 2 STEP file
-(RP-010666-DD-1), rotated to landscape, plus stand-in blocks for the speakers,
-mic board and Pi stack:
+(RP-010666-DD-1), rotated to landscape, Seeed's STEP files for the reSpeaker Flex
+mic board and core board in their mounted positions, and stand-in blocks for the
+speakers and the Pi stack:
 
 - 0 clashes between any printed part and the display, and none between the
   printed parts.
 - The glass is held flush against the back of the front skin, and the carrier
   touches the display's mounting bosses.
-- The Pi stack hangs about 45 mm into the 100 mm deep box.
+- The Pi stack hangs about 45 mm into the 100 mm deep box; the core board and its
+  bracket sit above it and stay inside the box opening.
+- The mic board's mounting holes line up with the platform's pilots, and each
+  mic's sound hole is centered in its channel and front slot.
 
 ## Before you print
 
-- **Confirm the mic board width.** Seeed does not publish it. If it is wider
-  than 20 mm, tell Claude and the pocket will be resized.
 - **Wall-screw spacing** is set to the measured 379.4 mm (tubes at X = ±189.7).
   Each tube can still move about 3 mm in or out if needed.
 - **Speakers:** designed for the PUI AS07104PO (71 x 41 x 26 mm). Another speaker
