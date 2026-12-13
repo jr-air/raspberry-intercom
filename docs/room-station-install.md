@@ -426,6 +426,7 @@ settings are the same as a room except for these:
 | Defaults | extension 2xx, auto-answer on | extension 200, Master, auto-answer off |
 | `PSU_MAX_CURRENT=5000` | Only with a 5A buck | Yes: the Amp4 Pro supplies 5A |
 | Screen rotation | 0 (portrait) | 90 (landscape; the 10.1" panel is portrait out of the box). The touch rotation is set to match. Use 270 if the picture is upside down |
+| Page zoom (`KIOSK_SCALE`) | 1 | 1.5, so Home Assistant's cards are finger-sized on the 1920-pixel screen |
 
 If the ribbon is in the Pi's **CAM/DISP 0** port, the script adds `,dsi0` to the
 display overlay, the same as for a room (it asks which port you used).
@@ -456,14 +457,14 @@ landscape in two places:
 - **Picture:** `kiosk.sh` runs `wlr-randr --output DSI-1 --transform 90` inside
   cage before Chromium starts.
 - **Touch:** the display overlay gets matching touch options, e.g.
-  `dtoverlay=vc4-kms-dsi-ili79600-10-1inch,swapxy,invx` for 90.
+  `dtoverlay=vc4-kms-dsi-ili79600-10-1inch,swapxy,invy` for 90 (checked on the master).
 
 To change it later, run `intercom-room-setup --rotate` and reboot.
 
 | If after the reboot... | Fix |
 | --- | --- |
 | The picture is upside down | Run `--rotate` and switch 90 to 270 (or back) |
-| The picture is right but touches land in the mirror-image spot | Run `--rotate`, answer **No** to the touch question, and enter `swapxy,invy` (if it was `swapxy,invx`) or `swapxy,invx` (if it was `swapxy,invy`) |
+| The picture is right but touches land in the wrong spot | Set `TOUCH_PARAMS=` in `~/.config/intercom-room.conf` to `swapxy,invy`, `swapxy,invx`, `swapxy` or `none` (one at a time), then `intercom-room-setup --update` and reboot |
 | The picture is still portrait | Check `wlr-randr` is installed (`sudo apt install wlr-randr`) |
 
 ### Blank screen with only a mouse pointer

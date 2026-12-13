@@ -32,7 +32,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.5"
+SCRIPT_VERSION="2.6"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -108,6 +108,7 @@ save_conf() {
     printf 'DSI_PORT=%q\n'      "$DSI_PORT"
     printf 'DISPLAY_ROTATE=%q\n' "${DISPLAY_ROTATE:-0}"
     printf 'TOUCH_PARAMS=%q\n'  "${TOUCH_PARAMS:-auto}"
+    printf 'KIOSK_SCALE=%q\n'   "${KIOSK_SCALE:-1}"
     printf 'PSU_5A=%q\n'        "${PSU_5A:-no}"
     printf 'DIM_AFTER=%q\n'     "${DIM_AFTER:-120}"
     printf 'DIM_LEVEL=%q\n'     "${DIM_LEVEL:-15}"
@@ -215,6 +216,15 @@ ask_rotation() {
     warn "Use 0, 90, 180 or 270."
   done
   TOUCH_PARAMS=${TOUCH_PARAMS:-auto}
+  default_scale
+}
+
+# Page zoom for the kiosk browser. The 10.1" master is 1920 px wide, so at
+# 100 % Home Assistant's cards come out small; 150 % makes them finger-sized.
+default_scale() {
+  if [[ -z ${KIOSK_SCALE:-} ]]; then
+    if is_master; then KIOSK_SCALE=1.5; else KIOSK_SCALE=1; fi
+  fi
 }
 
 # Touch controller parameters for the display overlay, matching the rotation.
@@ -225,9 +235,9 @@ touch_params() {
     return 0
   fi
   case ${DISPLAY_ROTATE:-0} in
-    90)  printf ',swapxy,invx' ;;
+    90)  printf ',swapxy,invy' ;;   # confirmed on the master (10.1")
     180) printf ',invx,invy' ;;
-    270) printf ',swapxy,invy' ;;
+    270) printf ',swapxy,invx' ;;
     *)   : ;;
   esac
 }
@@ -267,6 +277,7 @@ print_summary() {
   [[ -n ${MIC_TYPE:-} ]] && echo "  Mic:             $MIC_TYPE"
   [[ -n ${DSI_PORT:-} ]] && echo "  Display port:    DISP $DSI_PORT"
   echo "  Rotation:        ${DISPLAY_ROTATE:-0} degrees (touch: ${TOUCH_PARAMS:-auto})"
+  echo "  Page zoom:       ${KIOSK_SCALE:-1}x"
   [[ -n ${PSU_5A:-} ]] && echo "  5A supply:       $PSU_5A$([[ ${PSU_5A:-} == yes ]] && echo ' (PSU_MAX_CURRENT=5000 will be set)')"
   echo
 }
@@ -396,6 +407,7 @@ while :; do
   rm -f "$HOME/.config/chromium/Singleton"* 2>/dev/null || true
   start=$(date +%s)
   "$BROWSER" --kiosk --force-dark-mode --noerrdialogs --disable-infobars --no-first-run \
+    --force-device-scale-factor="${KIOSK_SCALE:-1}" \
     --ozone-platform=wayland --password-store=basic \
     --autoplay-policy=no-user-gesture-required \
     --check-for-update-interval=31536000 \
@@ -655,6 +667,7 @@ update_station() {
   before=$(md5sum "$BOOTCFG" 2>/dev/null | cut -d' ' -f1)
   command -v wlr-randr >/dev/null || install_pkgs wlr-randr
   if [[ -z ${DISPLAY_ROTATE:-} ]] && is_master; then DISPLAY_ROTATE=90; fi
+  default_scale
   save_conf            # adds any settings new in this version, with defaults
   write_boot_config
   write_kiosk

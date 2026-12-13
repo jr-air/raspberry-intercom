@@ -16,25 +16,35 @@ A dashboard designed for the 7" portrait panels (720 × 1280), one view per room
 4. **This room:** lights with a brightness slider, fan, blinds, thermostat.
 5. **Music:** this room's Music Assistant player, plus two scene buttons.
 
-## Master view (10.1" landscape, 1920 × 1200)
+## Master view (10.1" landscape)
 
-Three columns side by side, so everything fits on one screen without scrolling:
+A **sections** view, so you can change it in the normal dashboard editor: drag
+cards, resize them on the card's **Layout** tab, or add new ones, without YAML.
+Three sections side by side:
 
 | Time, weather, door | Intercom | Rooms and house |
 | --- | --- | --- |
-| Large clock and the date | A large button for each of the 7 rooms and the front door | Do-not-disturb switch for every room, so the master can see and clear them |
-| Daily weather forecast | **Answer**, **Call all rooms** (asks first) and **Hang up** | Thermostat, front door lock and garage tiles, plus **All lights off** (asks first) |
-| Front door camera (tap for live) | A red do-not-disturb badge for the master | Music player |
+| Large clock and the date | A full-width **Master do not disturb** switch | A do-not-disturb switch for every room, two per row, so the master can see and clear them |
+| Daily weather forecast | A large button for each of the 7 rooms and the front door, two per row | Thermostat, front door lock and garage tiles, and **All lights off** (asks first) |
+| Front door camera (tap for live) | **Answer**, **Call all** (asks first) and **Hang up** | Music player |
 
-The master doesn't auto-answer by default (the installer sets that), so it has an
-**Answer** button. Like the other call buttons, it only logs the action until the hub's
-Asterisk is set up.
+Every switch is a full tile: tap anywhere on it to toggle. Sizes are set with
+`grid_options` (a section is 12 columns wide; one row is about 56 px).
 
-**To add it:** if you haven't customized the dashboard, paste the whole
-`room-panels.yaml` again. Otherwise open the Raw configuration editor and paste
-everything below `views:` from `master-view.yaml` at the very end. Then update
+**Finger-sized on the 10.1" screen:** at 100 % zoom the 1920-pixel screen makes
+Home Assistant's cards small and leaves empty space. Installer v2.6 zooms the
+master's browser to **150 %** (`KIOSK_SCALE=1.5` in `~/.config/intercom-room.conf`),
+which gives the page 1280 × 800 to fill. Try `1.25` or `1.75` if you'd like it
+smaller or bigger: edit the value, then `intercom-room-setup --update`.
+
+The master doesn't auto-answer by default, so it has an **Answer** button. Like the
+other call buttons, it only logs the action until the hub's Asterisk is set up.
+
+**To add or replace it:** open the Raw configuration editor, delete any old Master
+view (from `- title: Master` to the end of that view), and paste everything below
+`views:` from `master-view.yaml` at the very end. Then update
 `packages/intercom.yaml` in `/config/packages/` (it adds `intercom_dnd_master` and
-`script.intercom_answer`), restart Home Assistant and replace the entities marked
+`script.intercom_answer`), restart Home Assistant, and replace the entities marked
 `# CHANGE`. The master panel opens `https://<your-home-assistant>/room-panels/master`.
 
 ## Set up
