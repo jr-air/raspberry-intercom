@@ -38,6 +38,9 @@ input_boolean:
   intercom_dnd_office:
     name: Office do not disturb
     icon: mdi:bell-off
+  intercom_dnd_master:
+    name: Master do not disturb
+    icon: mdi:bell-off
 
 script:
   intercom_call:
@@ -82,6 +85,25 @@ script:
         data:
           name: Intercom
           message: "All-call from {{ from_extension }} (not connected yet - Asterisk not set up)"
+
+  intercom_answer:
+    alias: Intercom - answer
+    icon: mdi:phone
+    mode: single
+    fields:
+      from_extension:
+        description: Extension of the panel answering (the master rings instead of auto-answering)
+        example: "200"
+        required: true
+        selector:
+          text:
+    sequence:
+      # TODO (hub setup): answer the call ringing on {{ from_extension }}.
+      # Until then, answer from the call screen on the panel itself.
+      - action: logbook.log
+        data:
+          name: Intercom
+          message: "Answer on {{ from_extension }} (not connected yet - Asterisk not set up)"
 
   intercom_hangup:
     alias: Intercom - hang up

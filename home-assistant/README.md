@@ -4,7 +4,8 @@ A dashboard designed for the 7" portrait panels (720 × 1280), one view per room
 
 | File | What it is |
 | --- | --- |
-| [`dashboards/room-panels.yaml`](dashboards/room-panels.yaml) | The dashboard (paste into the raw configuration editor) |
+| [`dashboards/room-panels.yaml`](dashboards/room-panels.yaml) | The dashboard (paste into the raw configuration editor): the Gameroom example view and the Master view |
+| [`dashboards/master-view.yaml`](dashboards/master-view.yaml) | Just the Master view, to add to a dashboard you've already customized |
 | [`packages/intercom.yaml`](packages/intercom.yaml) | Do-not-disturb switches per room and the intercom call scripts the buttons use |
 
 ## Layout (top to bottom)
@@ -14,6 +15,27 @@ A dashboard designed for the 7" portrait panels (720 × 1280), one view per room
 3. **Front door:** doorbell camera as a still image refreshed about every 10 seconds; tap for live video. A still image instead of a live stream keeps the Pi's processor (and temperature) low.
 4. **This room:** lights with a brightness slider, fan, blinds, thermostat.
 5. **Music:** this room's Music Assistant player, plus two scene buttons.
+
+## Master view (10.1" landscape, 1920 × 1200)
+
+Three columns side by side, so everything fits on one screen without scrolling:
+
+| Time, weather, door | Intercom | Rooms and house |
+| --- | --- | --- |
+| Large clock and the date | A large button for each of the 7 rooms and the front door | Do-not-disturb switch for every room, so the master can see and clear them |
+| Daily weather forecast | **Answer**, **Call all rooms** (asks first) and **Hang up** | Thermostat, front door lock and garage tiles, plus **All lights off** (asks first) |
+| Front door camera (tap for live) | A red do-not-disturb badge for the master | Music player |
+
+The master doesn't auto-answer by default (the installer sets that), so it has an
+**Answer** button. Like the other call buttons, it only logs the action until the hub's
+Asterisk is set up.
+
+**To add it:** if you haven't customized the dashboard, paste the whole
+`room-panels.yaml` again. Otherwise open the Raw configuration editor and paste
+everything below `views:` from `master-view.yaml` at the very end. Then update
+`packages/intercom.yaml` in `/config/packages/` (it adds `intercom_dnd_master` and
+`script.intercom_answer`), restart Home Assistant and replace the entities marked
+`# CHANGE`. The master panel opens `https://<your-home-assistant>/room-panels/master`.
 
 ## Set up
 

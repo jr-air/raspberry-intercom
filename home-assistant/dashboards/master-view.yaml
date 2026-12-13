@@ -1,0 +1,252 @@
+# =============================================================================
+# Master station view - paste into the existing "Room panels" dashboard
+#
+#   1. Open the Room panels dashboard > pencil (edit) > three dots >
+#      Raw configuration editor.
+#   2. Paste everything below the "views:" line of this file at the very end,
+#      keeping its indentation (it is one more item in the  views:  list).
+#   3. Replace the entities marked CHANGE with yours, then Save.
+#
+# The master panel opens https://<your-ha>/room-panels/master (the installer's
+# default for a master). Kiosk Mode and dark mode work as on the room panels.
+#
+# Needs input_boolean.intercom_dnd_master and script.intercom_answer from
+# home-assistant/packages/intercom.yaml.
+# =============================================================================
+views:
+  # ---------------------------------------------------------------------------
+  # MASTER - 10.1" Touch Display 2 in landscape (1920 x 1200).
+  # Opened by the master panel at  https://<your-ha>/room-panels/master
+  # Three columns: time + weather + front door | intercom | rooms + house.
+  # ---------------------------------------------------------------------------
+  - title: Master
+    path: master
+    type: panel
+    cards:
+      - type: horizontal-stack
+        cards:
+
+          # ======== Column 1: time, weather, front door ====================
+          - type: vertical-stack
+            cards:
+              - type: grid
+                columns: 2
+                square: false
+                cards:
+                  - type: clock
+                    clock_size: large
+                    time_format: "12"
+                    show_seconds: false
+                  - type: date
+                    date_size: small
+              - type: weather-forecast
+                entity: weather.forecast_home
+                show_current: true
+                show_forecast: true
+                forecast_type: daily
+              - type: heading
+                heading: Front door
+                heading_style: title
+                icon: mdi:doorbell-video
+              - type: picture-entity
+                entity: camera.front_doorbell_2
+                camera_view: auto          # still image refreshed every ~10 s
+                show_name: false
+                show_state: false
+                tap_action:
+                  action: more-info        # opens the live view
+
+          # ======== Column 2: intercom =====================================
+          - type: vertical-stack
+            cards:
+              - type: heading
+                heading: Intercom
+                heading_style: title
+                icon: mdi:phone-in-talk
+                badges:
+                  - type: entity
+                    entity: input_boolean.intercom_dnd_master
+                    show_state: true
+                    color: red
+                    tap_action:
+                      action: toggle
+              - type: grid
+                columns: 2
+                square: false
+                cards:
+                  - type: button
+                    name: Kitchen
+                    icon: mdi:silverware-fork-knife
+                    icon_height: 52px
+                    show_state: false
+                    tap_action:
+                      action: perform-action
+                      perform_action: script.intercom_call
+                      data:
+                        extension: "201"
+                        from_extension: "200"   # the master
+                  - type: button
+                    name: Living room
+                    icon: mdi:sofa
+                    icon_height: 52px
+                    show_state: false
+                    tap_action:
+                      action: perform-action
+                      perform_action: script.intercom_call
+                      data:
+                        extension: "202"
+                        from_extension: "200"   # the master
+                  - type: button
+                    name: Gameroom
+                    icon: mdi:controller
+                    icon_height: 52px
+                    show_state: false
+                    tap_action:
+                      action: perform-action
+                      perform_action: script.intercom_call
+                      data:
+                        extension: "203"
+                        from_extension: "200"   # the master
+                  - type: button
+                    name: Main bedroom
+                    icon: mdi:bed-king
+                    icon_height: 52px
+                    show_state: false
+                    tap_action:
+                      action: perform-action
+                      perform_action: script.intercom_call
+                      data:
+                        extension: "204"
+                        from_extension: "200"   # the master
+                  - type: button
+                    name: Bedroom 2
+                    icon: mdi:bed
+                    icon_height: 52px
+                    show_state: false
+                    tap_action:
+                      action: perform-action
+                      perform_action: script.intercom_call
+                      data:
+                        extension: "205"
+                        from_extension: "200"   # the master
+                  - type: button
+                    name: Bedroom 3
+                    icon: mdi:bed
+                    icon_height: 52px
+                    show_state: false
+                    tap_action:
+                      action: perform-action
+                      perform_action: script.intercom_call
+                      data:
+                        extension: "206"
+                        from_extension: "200"   # the master
+                  - type: button
+                    name: Office
+                    icon: mdi:desk
+                    icon_height: 52px
+                    show_state: false
+                    tap_action:
+                      action: perform-action
+                      perform_action: script.intercom_call
+                      data:
+                        extension: "207"
+                        from_extension: "200"   # the master
+                  - type: button
+                    name: Front door
+                    icon: mdi:door
+                    icon_height: 52px
+                    show_state: false
+                    tap_action:
+                      action: perform-action
+                      perform_action: script.intercom_call
+                      data:
+                        extension: "299"
+                        from_extension: "200"   # the master
+              - type: grid
+                columns: 3
+                square: false
+                cards:
+                  - type: button
+                    name: Answer
+                    icon: mdi:phone
+                    icon_height: 52px
+                    show_state: false
+                    tap_action:
+                      action: perform-action
+                      perform_action: script.intercom_answer
+                      data: { from_extension: "200" }
+                  - type: button
+                    name: Call all rooms
+                    icon: mdi:bullhorn
+                    icon_height: 52px
+                    show_state: false
+                    tap_action:
+                      action: perform-action
+                      perform_action: script.intercom_page_all
+                      data: { from_extension: "200" }
+                      confirmation:
+                        text: Talk to every room?
+                  - type: button
+                    name: Hang up
+                    icon: mdi:phone-hangup
+                    icon_height: 52px
+                    show_state: false
+                    tap_action:
+                      action: perform-action
+                      perform_action: script.intercom_hangup
+                      data: { from_extension: "200" }
+
+          # ======== Column 3: rooms + house ================================
+          - type: vertical-stack
+            cards:
+              - type: heading
+                heading: Do not disturb
+                heading_style: title
+                icon: mdi:bell-off
+              - type: entities
+                show_header_toggle: false
+                state_color: true
+                entities:
+                  - entity: input_boolean.intercom_dnd_kitchen
+                    name: Kitchen
+                  - entity: input_boolean.intercom_dnd_living_room
+                    name: Living room
+                  - entity: input_boolean.intercom_dnd_gameroom
+                    name: Gameroom
+                  - entity: input_boolean.intercom_dnd_main_bedroom
+                    name: Main bedroom
+                  - entity: input_boolean.intercom_dnd_bedroom_2
+                    name: Bedroom 2
+                  - entity: input_boolean.intercom_dnd_bedroom_3
+                    name: Bedroom 3
+                  - entity: input_boolean.intercom_dnd_office
+                    name: Office
+              - type: heading
+                heading: House
+                heading_style: title
+                icon: mdi:home
+              - type: grid
+                columns: 2
+                square: false
+                cards:
+                  - type: tile
+                    entity: climate.house                  # CHANGE
+                    name: Thermostat
+                  - type: tile
+                    entity: lock.front_door                # CHANGE (or delete)
+                    name: Front door lock
+                  - type: tile
+                    entity: cover.garage_door              # CHANGE (or delete)
+                    name: Garage
+                  - type: button
+                    name: All lights off
+                    icon: mdi:lightbulb-group-off
+                    icon_height: 40px
+                    tap_action:
+                      action: perform-action
+                      perform_action: light.turn_off
+                      target: { entity_id: all }
+                      confirmation:
+                        text: Turn off every light in the house?
+              - type: media-control
+                entity: media_player.master               # CHANGE (Music Assistant player)
