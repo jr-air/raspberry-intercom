@@ -32,7 +32,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.6"
+SCRIPT_VERSION="2.7"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -376,14 +376,18 @@ if [[ -n $BL ]] && command -v swayidle >/dev/null; then
   swayidle -w timeout "${DIM_AFTER:-120}" "echo ${DIM_LEVEL:-15} > $BL/brightness" \
                  resume "echo $MAX > $BL/brightness" &
 fi
-# Rotate the screen inside cage (the touch rotation is set in config.txt).
-if [[ ${DISPLAY_ROTATE:-0} != 0 ]] && command -v wlr-randr >/dev/null; then
+# Rotate and zoom the screen in cage (the compositor), not in Chromium:
+# Chromium's own --force-device-scale-factor breaks up the page on a rotated
+# screen. The touch rotation is set in config.txt.
+if [[ ${DISPLAY_ROTATE:-0} != 0 || ${KIOSK_SCALE:-1} != 1 ]] && command -v wlr-randr >/dev/null; then
   OUT=$(wlr-randr 2>/dev/null | awk '/^[A-Z]/{print $1; exit}')
-  echo "rotating output '$OUT' by $DISPLAY_ROTATE"
-  if [[ -n $OUT ]] && timeout 5 wlr-randr --output "$OUT" --transform "$DISPLAY_ROTATE"; then
+  echo "output '$OUT': rotate ${DISPLAY_ROTATE:-0}, scale ${KIOSK_SCALE:-1}"
+  if [[ -n $OUT ]] && timeout 5 wlr-randr --output "$OUT" \
+       --transform "${DISPLAY_ROTATE:-0}" --scale "${KIOSK_SCALE:-1}"; then
     sleep 1   # let the new size settle before Chromium opens full screen
   else
-    echo "WARNING: wlr-randr rotation failed - showing the dashboard unrotated"
+    echo "WARNING: wlr-randr failed - trying rotation only"
+    [[ -n $OUT ]] && timeout 5 wlr-randr --output "$OUT" --transform "${DISPLAY_ROTATE:-0}" || true
   fi
 fi
 echo "starting $BROWSER $DASHBOARD_URL"
@@ -407,7 +411,6 @@ while :; do
   rm -f "$HOME/.config/chromium/Singleton"* 2>/dev/null || true
   start=$(date +%s)
   "$BROWSER" --kiosk --force-dark-mode --noerrdialogs --disable-infobars --no-first-run \
-    --force-device-scale-factor="${KIOSK_SCALE:-1}" \
     --ozone-platform=wayland --password-store=basic \
     --autoplay-policy=no-user-gesture-required \
     --check-for-update-interval=31536000 \
