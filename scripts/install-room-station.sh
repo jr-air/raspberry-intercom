@@ -619,8 +619,9 @@ EOF
 }
 
 # The Amp4 Pro can deliver about 30W per channel, far more than the master's
-# small 40 x 70 mm speakers can take. Cap its digital volume so that 100% in
-# software stays safe. Raise MASTER_AMP_DB in the .conf (e.g. -6dB) if needed.
+# speakers can take (two 3W PUI speakers in series per side). Cap its digital
+# volume so that 100% in software stays safe. Raise MASTER_AMP_DB in the .conf
+# (e.g. -9dB) if you need more.
 limit_master_amp() {
   local card db=${MASTER_AMP_DB:--12dB}
   card=$(aplay -l 2>/dev/null | awk -F'[ :]' '/hifiberry/ {print $2; exit}')

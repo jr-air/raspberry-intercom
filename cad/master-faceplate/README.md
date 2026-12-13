@@ -2,7 +2,7 @@
 
 For the old M&S master's wall box (about 360 W x 185 H x 100 D mm, with the
 mounting screws at mid-height, **379.4 mm** apart center to center, measured). It holds the 10.1"
-Raspberry Pi Touch Display 2 in landscape, two 40 x 70 mm speakers and a
+Raspberry Pi Touch Display 2 in landscape, four 71 x 41 mm speakers (two per side) and a
 reSpeaker Flex XVF3800 Linear-4 mic.
 
 The finished plate is **400 x 225 mm** and stands 20 mm off the wall. It is
@@ -21,7 +21,7 @@ out of the wall, and the wall surface is Z = 0.
 | `master-end-cap-right.stl` | 1 | 70 x 225 x 24.4 | Front face down |
 | `master-end-cap-left.stl` | 1 | 70 x 225 x 24.4 | Front face down |
 | `master-display-carrier.stl` | 1 | 188 x 184 x 4 | Flat |
-| `master-speaker-retainer.stl` | 2 | 16 x 96 x 3 | Flat |
+| `master-speaker-retainer.stl` | 2 | 16 x 174 x 3 | Flat |
 | `master-mic-retainer.stl` | 1 | 142 x 10 x 10 | On its side (10 mm face down) |
 
 The plate is split into three pieces because the H2S prints at most 340 mm.
@@ -42,10 +42,15 @@ The seams sit just outside the display glass on each side.
   with **3 x M3 x 12 bolts + nuts**.
 - **Wall:** the two wall-box screws go through the tubes in the end caps
   (4.3 mm hole, 9 mm counterbore from the front). The whole assembly hangs on these.
-- **Speakers:** each speaker drops face-first into its 40.6 x 70.6 mm locating frame
-  behind the grille. A retainer bar across its back is screwed to two posts with
-  M3 x 8 self-tapping screws. The retainer bears 22 mm behind the front skin, so
-  use speakers no deeper than 22 mm and pad the gap with foam.
+- **Speakers:** each end cap holds **two PUI AS07104PO speakers (71 x 41 x 26 mm)**,
+  one above the other, each in its own 41.6 x 71.6 mm locating frame behind its
+  own grille. One retainer bar per side runs across the backs of both speakers
+  and screws to **three posts** (above, between and below the speakers) with
+  M3 x 8 self-tapping screws. The bar sits 27 mm behind the front skin: put a
+  1 mm foam pad on each speaker's magnet so the bar holds them firmly. The
+  speakers reach about 8 mm into the wall box.
+- **Speaker wiring:** wire each side's pair **in series** (top + to the amp +,
+  top - to bottom +, bottom - to the amp -), giving 8 ohm per channel.
 - **Mic:** the linear mic board (110 mm long, up to 20 mm wide, mics facing the
   front) sits in the pocket behind the four slots above the display. The mic
   retainer bridge presses it in place (2 x M3 x 8 self-tapping). Add a thin foam
@@ -91,4 +96,5 @@ mic board and Pi stack:
   than 20 mm, tell Claude and the pocket will be resized.
 - **Wall-screw spacing** is set to the measured 379.4 mm (tubes at X = ±189.7).
   Each tube can still move about 3 mm in or out if needed.
-- **Check your speakers.** Make sure the frame is 40 x 70 mm and no deeper than 22 mm.
+- **Speakers:** designed for the PUI AS07104PO (71 x 41 x 26 mm). Another speaker
+  needs a frame no bigger than 41 x 71 mm and no deeper than 26 mm.

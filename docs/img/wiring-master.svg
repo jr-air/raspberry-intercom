@@ -33,13 +33,13 @@
 <circle cx="820" cy="330" r="3.5" fill="#333"/>
 <text x="812" y="334" font-size="12.5" text-anchor="end" fill="#111">GND</text>
 <rect x="920" y="110" width="150" height="90" rx="8" fill="#f4f4f4" stroke="#333" stroke-width="1.5"/>
-<text x="995.0" y="132" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">Left speaker</text>
-<text x="995.0" y="150" font-size="12" text-anchor="middle" fill="#444">40x70 mm, 4 ohm</text>
-<text x="995.0" y="165" font-size="12" text-anchor="middle" fill="#444">(left end cap)</text>
+<text x="995.0" y="132" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">Left speakers</text>
+<text x="995.0" y="150" font-size="12" text-anchor="middle" fill="#444">2x 71x41 mm in series</text>
+<text x="995.0" y="165" font-size="12" text-anchor="middle" fill="#444">(8 ohm, left end cap)</text>
 <rect x="920" y="210" width="150" height="90" rx="8" fill="#f4f4f4" stroke="#333" stroke-width="1.5"/>
-<text x="995.0" y="232" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">Right speaker</text>
-<text x="995.0" y="250" font-size="12" text-anchor="middle" fill="#444">40x70 mm, 4 ohm</text>
-<text x="995.0" y="265" font-size="12" text-anchor="middle" fill="#444">(right end cap)</text>
+<text x="995.0" y="232" font-size="15" font-weight="bold" text-anchor="middle" fill="#111">Right speakers</text>
+<text x="995.0" y="250" font-size="12" text-anchor="middle" fill="#444">2x 71x41 mm in series</text>
+<text x="995.0" y="265" font-size="12" text-anchor="middle" fill="#444">(8 ohm, right end cap)</text>
 <polyline points="820,140 920,140" fill="none" stroke="#e377c2" stroke-width="2.5" stroke-linejoin="round"/>
 <polyline points="820,170 920,170" fill="none" stroke="#e377c2" stroke-width="2.5" stroke-linejoin="round"/>
 <polyline points="820,230 920,230" fill="none" stroke="#e377c2" stroke-width="2.5" stroke-linejoin="round"/>

@@ -72,8 +72,8 @@ Only set `PSU_MAX_CURRENT=5000` if the buck is genuinely rated for 5A or more
 | 110V receptacle | 20V 4A supply (plug-in brick) | |
 | 20V supply | Amp4 Pro DC input | Amp4 Pro accepts 12-24V. 12-20V is the recommended range with 4 ohm speakers |
 | Amp4 Pro (stacked on the Pi 5) | Pi 5 | Powers the Pi through the header, so the Pi gets no separate supply |
-| Amp4 Pro L+ / L- | Left speaker + / - | 40 x 70 mm, 4 ohm, left end cap |
-| Amp4 Pro R+ / R- | Right speaker + / - | Right end cap. Do not bridge L and R |
+| Amp4 Pro L+ / L- | Left speaker pair + / - | Two PUI AS07104PO in series (top + to L+, top - to bottom +, bottom - to L-): 8 ohm, left end cap |
+| Amp4 Pro R+ / R- | Right speaker pair + / - | Same series wiring, right end cap. Do not bridge L and R |
 | Pi DISP 1 port | 10.1" display DSI connector | |
 | Amp4 Pro 5V output / GND | Display power lead red / black | The HAT covers GPIO pins 4 and 6. See the note below |
 | Pi USB-A port | reSpeaker Flex core board USB-C | USB audio: mic in. The mic needs no I2S pins |
