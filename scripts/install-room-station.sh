@@ -32,7 +32,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.8"
+SCRIPT_VERSION="2.9"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -812,6 +812,10 @@ show_status() {
   for s in pipewire wireplumber baresip; do
     printf '  %-12s %s\n' "$s" "$(systemctl --user is-active "$s" 2>/dev/null || true)"
   done
+  local reg
+  reg=$(journalctl --user -u baresip --since "-2h" --no-pager 2>/dev/null | grep -iE 'regist|401|403|timeout|could not' | tail -n 1 | sed 's/^.*baresip[^:]*: //' || true)
+  echo "  SIP registration: ${reg:-no recent messages (restart baresip to see one)}"
+  echo "  Hub address:      $HUB_HOST -> $(getent hosts "$HUB_HOST" 2>/dev/null | awk '{print $1}' | head -n1 || echo '?')"
   echo
   echo "${c_bold}Health${c_off}"
   echo "  $(vcgencmd measure_temp 2>/dev/null || echo 'temp: ?')   $(vcgencmd get_throttled 2>/dev/null || echo 'throttled: ?') (0x0 = good)"
