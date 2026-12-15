@@ -32,7 +32,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.10"
+SCRIPT_VERSION="2.11"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -608,7 +608,7 @@ EOF
     pactl list short sinks | grep -q 'ec_sink' && pactl list short sources | grep -q 'ec_source' && break
     sleep 1
   done
-  pactl list short sinks | grep -q 'ec_sink' || die "Echo-cancel devices did not appear. See: journalctl --user -u pipewire"
+  pactl list short sinks | grep -q 'ec_sink' || die "Echo-cancel devices did not appear. See: journalctl --user-unit pipewire"
 
   pactl set-default-sink ec_sink
   pactl set-default-source ec_source
@@ -813,7 +813,9 @@ show_status() {
     printf '  %-12s %s\n' "$s" "$(systemctl --user is-active "$s" 2>/dev/null || true)"
   done
   local reg
-  reg=$(journalctl --user -u baresip --since "-2h" --no-pager 2>/dev/null | grep -iE 'regist|binding|[0-9]{3} [A-Z][a-z]|timeout|could not|unauthor|forbidden' | tail -n 1 | sed 's/^.*baresip[^:]*: //' || true)
+  # The journal is kept in memory only (no per-user journal files), so read
+  # the user service's messages from the system journal.
+  reg=$( { journalctl --user -u baresip --since "-2h" --no-pager 2>/dev/null; journalctl --user-unit baresip --since "-2h" --no-pager 2>/dev/null; } | grep -iE 'regist|binding|[0-9]{3} [A-Z][a-z]|timeout|could not|unauthor|forbidden' | tail -n 1 | sed 's/^.*baresip[^:]*: //' || true)
   echo "  SIP registration: ${reg:-no recent messages (restart baresip to see one)}"
   echo "  Hub address:      $HUB_HOST -> $(getent hosts "$HUB_HOST" 2>/dev/null | awk '{print $1}' | head -n1 || echo '?')"
   echo
@@ -822,7 +824,7 @@ show_status() {
   echo "  Bootloader PSU_MAX_CURRENT: $(rpi-eeprom-config 2>/dev/null | sed -n 's/^PSU_MAX_CURRENT=//p' | grep . || echo 'not set (Pi assumes 3A)')"
   echo
   echo "Recent intercom log:"
-  journalctl --user -u baresip -n 8 --no-pager 2>/dev/null || true
+  journalctl --user-unit baresip -n 8 --no-pager 2>/dev/null || journalctl --user -u baresip -n 8 --no-pager 2>/dev/null || true
 }
 
 case "${1:-}" in
