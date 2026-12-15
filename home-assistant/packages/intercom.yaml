@@ -6,10 +6,13 @@
 #     packages: !include_dir_named packages
 # then put this file in /config/packages/intercom.yaml and restart.
 #
-# The call scripts below only log the request for now. They get their real
-# action (asking Asterisk to connect the two extensions) when the hub's
-# Asterisk is set up - see the hub setup guide. The dashboard does not need
-# to change when that happens.
+# The scripts ask the hub's Asterisk (TECH7Fox Asterisk app) to place calls
+# through its REST interface (ARI). Asterisk set-up: hub/README.md.
+# Needs in secrets.yaml:
+#   asterisk_ari_user: homeassistant
+#   asterisk_ari_password: <the password from ari.conf>
+# Asterisk is reached at 127.0.0.1:8088 (the app shares the host's network).
+# If calls fail with "connection refused", see hub/README.md, Troubleshooting.
 #
 # Extensions: master 200, rooms 201-207, door 299 (change to match yours).
 # =============================================================================
@@ -42,6 +45,25 @@ input_boolean:
     name: Master do not disturb
     icon: mdi:bell-off
 
+rest_command:
+  # Start a call: Asterisk dials ENDPOINT, and once it answers, runs
+  # EXTENSION in CONTEXT of the intercom dialplan.
+  intercom_ari_originate:
+    url: >-
+      http://127.0.0.1:8088/ari/channels?endpoint={{ endpoint | urlencode }}&extension={{ extension }}&context={{ context }}&priority=1&callerId={{ caller | urlencode }}&timeout=30
+    method: post
+    username: !secret asterisk_ari_user
+    password: !secret asterisk_ari_password
+    timeout: 10
+  # Set an Asterisk global variable (used for do not disturb: DND_201=1).
+  intercom_ari_set_global:
+    url: >-
+      http://127.0.0.1:8088/ari/asterisk/variable?variable={{ variable }}&value={{ value }}
+    method: post
+    username: !secret asterisk_ari_user
+    password: !secret asterisk_ari_password
+    timeout: 10
+
 script:
   intercom_call:
     alias: Intercom - call a room
@@ -61,12 +83,14 @@ script:
         selector:
           text:
     sequence:
-      # TODO (hub setup): replace with the Asterisk originate action that rings
-      # {{ from_extension }} and connects it to {{ extension }}.
-      - action: logbook.log
+      # Rings the caller's own panel (it answers by itself), then connects it
+      # to the room being called.
+      - action: rest_command.intercom_ari_originate
         data:
-          name: Intercom
-          message: "Call from {{ from_extension }} to {{ extension }} (not connected yet - Asterisk not set up)"
+          endpoint: "Local/{{ from_extension }}@intercom-self"
+          extension: "{{ extension }}"
+          context: intercom
+          caller: "{{ from_extension }}"
 
   intercom_page_all:
     alias: Intercom - talk to all rooms
@@ -80,11 +104,13 @@ script:
         selector:
           text:
     sequence:
-      # TODO (hub setup): Asterisk Page() to every room not in do-not-disturb.
-      - action: logbook.log
+      # Extension 250 pages every room except the caller and rooms in DND.
+      - action: rest_command.intercom_ari_originate
         data:
-          name: Intercom
-          message: "All-call from {{ from_extension }} (not connected yet - Asterisk not set up)"
+          endpoint: "Local/{{ from_extension }}@intercom-self"
+          extension: "250"
+          context: intercom
+          caller: "{{ from_extension }}"
 
   intercom_answer:
     alias: Intercom - answer
@@ -98,12 +124,13 @@ script:
         selector:
           text:
     sequence:
-      # TODO (hub setup): answer the call ringing on {{ from_extension }}.
-      # Until then, answer from the call screen on the panel itself.
-      - action: logbook.log
+      # The panel's own auto-answered leg picks up the call ringing on it.
+      - action: rest_command.intercom_ari_originate
         data:
-          name: Intercom
-          message: "Answer on {{ from_extension }} (not connected yet - Asterisk not set up)"
+          endpoint: "Local/{{ from_extension }}@intercom-self"
+          extension: answer
+          context: intercom
+          caller: "{{ from_extension }}"
 
   intercom_hangup:
     alias: Intercom - hang up
@@ -117,8 +144,52 @@ script:
         selector:
           text:
     sequence:
-      # TODO (hub setup): hang up {{ from_extension }}'s active call in Asterisk.
-      - action: logbook.log
+      # Ends every call on that panel.
+      - action: rest_command.intercom_ari_originate
         data:
-          name: Intercom
-          message: "Hang up on {{ from_extension }} (not connected yet - Asterisk not set up)"
+          endpoint: "Local/{{ from_extension }}@intercom-hangup"
+          extension: s
+          context: intercom-null
+          caller: "{{ from_extension }}"
+
+automation:
+  # Keep Asterisk's do-not-disturb flags in step with the dashboard switches.
+  # Also re-sends them every 5 minutes and at start-up, so a restart of the
+  # Asterisk app (which forgets them) is fixed automatically.
+  - id: intercom_dnd_sync
+    alias: Intercom - sync do not disturb to Asterisk
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id:
+          - input_boolean.intercom_dnd_master
+          - input_boolean.intercom_dnd_kitchen
+          - input_boolean.intercom_dnd_living_room
+          - input_boolean.intercom_dnd_gameroom
+          - input_boolean.intercom_dnd_main_bedroom
+          - input_boolean.intercom_dnd_bedroom_2
+          - input_boolean.intercom_dnd_bedroom_3
+          - input_boolean.intercom_dnd_office
+      - trigger: homeassistant
+        event: start
+      - trigger: time_pattern
+        minutes: "/5"
+    variables:
+      dnd_map:
+        "200": input_boolean.intercom_dnd_master
+        "201": input_boolean.intercom_dnd_kitchen
+        "202": input_boolean.intercom_dnd_living_room
+        "203": input_boolean.intercom_dnd_gameroom
+        "204": input_boolean.intercom_dnd_main_bedroom
+        "205": input_boolean.intercom_dnd_bedroom_2
+        "206": input_boolean.intercom_dnd_bedroom_3
+        "207": input_boolean.intercom_dnd_office
+    actions:
+      - repeat:
+          for_each: "{{ dnd_map | list }}"
+          sequence:
+            - action: rest_command.intercom_ari_set_global
+              continue_on_error: true
+              data:
+                variable: "DND_{{ repeat.item }}"
+                value: "{{ 1 if is_state(dnd_map[repeat.item], 'on') else 0 }}"

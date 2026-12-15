@@ -32,7 +32,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.7"
+SCRIPT_VERSION="2.8"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -445,7 +445,9 @@ EOF
 
 write_baresip_account() {
   mkdir -p "$HOME/.baresip"
-  printf '<sip:%s@%s>;auth_pass=%s;answermode=%s;regint=600\n' \
+  # sip_autoanswer=yes: answer at once when the hub sends an auto-answer header
+  # (used when this panel starts a call from its dashboard, and for all-calls).
+  printf '<sip:%s@%s>;auth_pass=%s;answermode=%s;sip_autoanswer=yes;regint=600\n' \
     "$SIP_EXT" "$HUB_HOST" "$SIP_PASS" "$ANSWERMODE" > "$HOME/.baresip/accounts"
   chmod 600 "$HOME/.baresip/accounts"
 }
@@ -675,6 +677,8 @@ update_station() {
   save_conf            # adds any settings new in this version, with defaults
   write_boot_config
   write_kiosk
+  write_baresip_account
+  systemctl --user restart baresip.service 2>/dev/null || true
   after=$(md5sum "$BOOTCFG" 2>/dev/null | cut -d' ' -f1)
   if [[ $before != "$after" ]]; then
     echo "Boot settings changed - reboot to apply: sudo reboot"
