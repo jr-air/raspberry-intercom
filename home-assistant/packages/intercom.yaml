@@ -45,6 +45,39 @@ input_boolean:
     name: Master do not disturb
     icon: mdi:bell-off
 
+# What the master screen shows above the call buttons ("Calling Kitchen...",
+# or why a call failed). Written by the scripts below; cleared when the call
+# ends. Add intercom_status_201 ... the same way if a room panel should show it.
+input_text:
+  intercom_status_200:
+    name: Master intercom status
+    max: 120
+
+# Live call state of the master, read from Asterisk every 3 seconds.
+#   sensor.intercom_master_call: idle | Ringing (incoming, tap Answer) | Up
+#   sensor.intercom_master_peer: extension on the other end, if Asterisk knows it
+rest:
+  - resource: http://127.0.0.1:8088/ari/channels
+    username: !secret asterisk_ari_user
+    password: !secret asterisk_ari_password
+    authentication: basic
+    scan_interval: 3
+    timeout: 5
+    sensor:
+      - name: Intercom master call
+        unique_id: intercom_master_call
+        icon: mdi:phone-in-talk
+        value_template: >-
+          {% set ch = value_json | selectattr('name', 'match', 'PJSIP/200-') | list %}
+          {{ (ch | map(attribute='state') | select('in', ['Ring', 'Ringing']) | first)
+             or (ch | map(attribute='state') | first) or 'idle' }}
+      - name: Intercom master peer
+        unique_id: intercom_master_peer
+        icon: mdi:account-voice
+        value_template: >-
+          {% set ch = value_json | selectattr('name', 'match', 'PJSIP/200-') | list %}
+          {{ ch[0].connected.number if ch and ch[0].connected.number else 'none' }}
+
 rest_command:
   # Start a call: Asterisk dials ENDPOINT, and once it answers, runs
   # EXTENSION in CONTEXT of the intercom dialplan.
@@ -65,6 +98,36 @@ rest_command:
     timeout: 10
 
 script:
+  # Used by the scripts below. Asks Asterisk to place the call and stops with
+  # an error (shown as a red message on the dashboard) if Asterisk refuses it.
+  intercom_originate:
+    alias: Intercom - place call through Asterisk
+    icon: mdi:phone-outgoing
+    mode: parallel
+    fields:
+      endpoint: { required: true, selector: { text: } }
+      extension: { required: true, selector: { text: } }
+      context: { required: true, selector: { text: } }
+      caller: { required: true, selector: { text: } }
+    sequence:
+      - action: rest_command.intercom_ari_originate
+        response_variable: ari
+        data:
+          endpoint: "{{ endpoint }}"
+          extension: "{{ extension }}"
+          context: "{{ context }}"
+          caller: "{{ caller }}"
+      - if: "{{ ari['status'] >= 300 }}"
+        then:
+          - if: "{{ states('input_text.intercom_status_' ~ caller) not in ['unknown', 'unavailable'] }}"
+            then:
+              - action: input_text.set_value
+                target: { entity_id: "input_text.intercom_status_{{ caller }}" }
+                data:
+                  value: "Call failed: Asterisk said {{ ari['status'] }} {{ (ari['content'] | string)[:80] }}"
+          - stop: "Asterisk refused the call ({{ ari['status'] }}): {{ (ari['content'] | string)[:200] }}"
+            error: true
+
   intercom_call:
     alias: Intercom - call a room
     icon: mdi:phone-in-talk
@@ -83,9 +146,18 @@ script:
         selector:
           text:
     sequence:
+      - if: "{{ states('input_text.intercom_status_' ~ from_extension) not in ['unknown', 'unavailable'] }}"
+        then:
+          - action: input_text.set_value
+            target: { entity_id: "input_text.intercom_status_{{ from_extension }}" }
+            data:
+              value: >-
+                Calling {{ {'200': 'Master', '201': 'Kitchen', '202': 'Living room',
+                '203': 'Gameroom', '204': 'Main bedroom', '205': 'Bedroom 2',
+                '206': 'Bedroom 3', '207': 'Office', '299': 'Front door'}.get(extension | string, extension) }}...
       # Rings the caller's own panel (it answers by itself), then connects it
       # to the room being called.
-      - action: rest_command.intercom_ari_originate
+      - action: script.intercom_originate
         data:
           endpoint: "Local/{{ from_extension }}@intercom-self"
           extension: "{{ extension }}"
@@ -104,8 +176,13 @@ script:
         selector:
           text:
     sequence:
+      - if: "{{ states('input_text.intercom_status_' ~ from_extension) not in ['unknown', 'unavailable'] }}"
+        then:
+          - action: input_text.set_value
+            target: { entity_id: "input_text.intercom_status_{{ from_extension }}" }
+            data: { value: "Calling all rooms..." }
       # Extension 250 pages every room except the caller and rooms in DND.
-      - action: rest_command.intercom_ari_originate
+      - action: script.intercom_originate
         data:
           endpoint: "Local/{{ from_extension }}@intercom-self"
           extension: "250"
@@ -125,7 +202,7 @@ script:
           text:
     sequence:
       # The panel's own auto-answered leg picks up the call ringing on it.
-      - action: rest_command.intercom_ari_originate
+      - action: script.intercom_originate
         data:
           endpoint: "Local/{{ from_extension }}@intercom-self"
           extension: answer
@@ -145,7 +222,7 @@ script:
           text:
     sequence:
       # Ends every call on that panel.
-      - action: rest_command.intercom_ari_originate
+      - action: script.intercom_originate
         data:
           endpoint: "Local/{{ from_extension }}@intercom-hangup"
           extension: s
@@ -153,6 +230,34 @@ script:
           caller: "{{ from_extension }}"
 
 automation:
+  # Clear the master's "Calling ..." text when its call ends, or after 45 s if
+  # the call never started (a room that is off never rings). Failure messages
+  # stay for 30 s so they can be read.
+  - id: intercom_master_status_clear
+    alias: Intercom - clear master call status
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: sensor.intercom_master_call
+        to: idle
+        for: { seconds: 2 }
+      - trigger: state
+        entity_id: input_text.intercom_status_200
+        for: { seconds: 45 }
+    conditions:
+      - condition: template
+        value_template: "{{ states('input_text.intercom_status_200') not in ['', 'unknown'] }}"
+      - condition: state
+        entity_id: sensor.intercom_master_call
+        state: idle
+    actions:
+      - if: "{{ states('input_text.intercom_status_200').startswith('Call failed') }}"
+        then:
+          - delay: { seconds: 30 }
+      - action: input_text.set_value
+        target: { entity_id: input_text.intercom_status_200 }
+        data: { value: "" }
+
   # Keep Asterisk's do-not-disturb flags in step with the dashboard switches.
   # Also re-sends them every 5 minutes and at start-up, so a restart of the
   # Asterisk app (which forgets them) is fixed automatically.

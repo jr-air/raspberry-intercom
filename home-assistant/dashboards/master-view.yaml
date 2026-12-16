@@ -11,7 +11,8 @@
 # After that you can edit it in the normal dashboard editor: it is a sections
 # view, so cards can be dragged, resized (Layout tab) and added without YAML.
 #
-# Needs input_boolean.intercom_dnd_master and script.intercom_answer from
+# Needs input_boolean.intercom_dnd_master, script.intercom_answer,
+# input_text.intercom_status_200 and sensor.intercom_master_call from
 # home-assistant/packages/intercom.yaml.
 # =============================================================================
 views:
@@ -60,6 +61,28 @@ views:
       # ======== Section 2: intercom =======================================
       - type: grid
         cards:
+          # Call status: what the master is doing right now.
+          - type: markdown
+            grid_options: { columns: 12, rows: 2 }
+            content: >-
+              {% set names = {'200': 'Master', '201': 'Kitchen', '202': 'Living room',
+                '203': 'Gameroom', '204': 'Main bedroom', '205': 'Bedroom 2',
+                '206': 'Bedroom 3', '207': 'Office', '299': 'Front door'} %}
+              {% set call = states('sensor.intercom_master_call') %}
+              {% set peer = states('sensor.intercom_master_peer') %}
+              {% set who = names.get(peer, peer) %}
+              {% set msg = states('input_text.intercom_status_200') %}
+              {% if call in ['Ring', 'Ringing'] %}
+              ## <ha-icon icon="mdi:phone-ring"></ha-icon> {{ who if peer not in ['none', '200'] else 'Someone' }} is calling - tap Answer
+              {% elif call == 'Up' %}
+              ## <ha-icon icon="mdi:phone-in-talk"></ha-icon> {{ msg if msg.startswith('Calling') else 'In call' ~ (' with ' ~ who if peer not in ['none', '200'] else '') }}
+              {% elif msg %}
+              ## <ha-icon icon="mdi:phone-alert"></ha-icon> {{ msg }}
+              {% elif call in ['unknown', 'unavailable'] %}
+              ## <ha-icon icon="mdi:lan-disconnect"></ha-icon> Can't reach Asterisk
+              {% else %}
+              ### <ha-icon icon="mdi:phone"></ha-icon> Ready
+              {% endif %}
           - type: tile
             entity: input_boolean.intercom_dnd_master
             name: Master do not disturb

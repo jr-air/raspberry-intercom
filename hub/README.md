@@ -102,6 +102,9 @@ Asterisk app is healed within 5 minutes).
 | --- | --- |
 | Panel not **Avail** in `pjsip show endpoints` | Password mismatch, or the panel's hub address is wrong. `intercom-room-setup --status` on the panel shows its registration. |
 | Buttons do nothing; Home Assistant log says connection refused on 8088 | The web server isn't enabled (step 4). Check from the Home Assistant terminal: `curl -u homeassistant:<password> http://127.0.0.1:8088/ari/asterisk/info` should print JSON. If it still fails, the app isn't sharing the host's network: change `127.0.0.1` in `intercom.yaml` to `3e533915-asterisk`. |
+| Master status card says **Can't reach Asterisk** | Same causes as the line above: the ARI web server, the secrets, or the 127.0.0.1 address. |
+| Master status card says **Call failed: Asterisk said 404 ...** | The endpoint or extension doesn't exist: copy the latest `extensions_intercom.conf` and `pjsip_custom.conf` and restart the Asterisk app. |
+| Master shows **In call** but the room never speaks | The room panel isn't registered or isn't powered: the call reaches the master but has nowhere to go. Check `pjsip show endpoints` for the room. |
 | 401 Unauthorized | `asterisk_ari_password` in `secrets.yaml` doesn't match `ari.conf`. |
 | Your panel rings instead of connecting when you press a button | The panel is on an older installer: run `--update` (step 7). |
 | **Answer** on the master doesn't pick up | Answering works by sending the master a second, auto-answered call that takes over the ringing one. If the master's baresip refuses a second call while one is ringing, set the master to auto-answer instead (`intercom-room-setup --reconfigure`, answer Yes). |
