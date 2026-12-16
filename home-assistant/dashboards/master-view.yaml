@@ -75,7 +75,7 @@ views:
               {% if call in ['Ring', 'Ringing'] %}
               ## <ha-icon icon="mdi:phone-ring"></ha-icon> {{ who if peer not in ['none', '200'] else 'Someone' }} is calling - tap Answer
               {% elif call == 'Up' %}
-              ## <ha-icon icon="mdi:phone-in-talk"></ha-icon> {{ msg if msg.startswith('Calling') else 'In call' ~ (' with ' ~ who if peer not in ['none', '200'] else '') }}
+              ## <ha-icon icon="mdi:phone-in-talk"></ha-icon> {{ msg.replace('Calling ', 'Talking to ').replace('...', '') if msg.startswith('Calling') else 'In call' ~ (' with ' ~ who if peer not in ['none', '200'] else '') }} - tap Hang up to end
               {% elif msg %}
               ## <ha-icon icon="mdi:phone-alert"></ha-icon> {{ msg }}
               {% elif call in ['unknown', 'unavailable'] %}
