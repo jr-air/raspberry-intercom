@@ -4,11 +4,11 @@ Six printed parts replace an M&S MC602 room station plate. They hold a 7" Touch 
 
 | File | What it is | Print |
 | --- | --- | --- |
-| `room-front-bezel.stl` | Front bezel, 155 × 248 × 20 mm, with carrier posts, speaker screw posts and mic pocket | Face-down on textured PEI |
+| `room-front-bezel.stl` | Front bezel, 155 × 248 × 20 mm, with carrier posts, speaker screw posts and a round mic cup with a sound post | Face-down on textured PEI |
 | `room-display-carrier.stl` | Rigid frame that screws to the display's four mounting tabs and to the bezel, 149 × 156 × 4 mm, with flush outer edges: 10.5 mm side rails, 13.7 mm top bar, 16 mm bottom bar, 15 × 16 mm corner pads | Flat |
 | `room-wall-back-plate.stl` | Back plate, 149.4 × 242.4 × 12 mm. Screws to the wall box | Flat, wall side down |
 | `room-speaker-retainer.stl` | Plate that holds the speaker, 76 × 16 × 3.6 mm, screwed to two bezel posts | Flat |
-| `room-mic-retainer.stl` | U-shaped clip that holds the mic board, 14.8 × 14.8 × 1.6 mm | Flat |
+| `room-mic-retainer.stl` | Round clip that holds the mic board, Ø14.3 × 1.5 mm, with a 9.4 × 9.2 mm opening for the mic chip, small parts and pin ends | Flat |
 | `room-electronics-shelf.stl` | L-shaped shelf for the amp and buck converter, 100 × 9 × 40 mm | Flange flat on the bed |
 | `room-faceplate-assembly.step` | All parts in place, plus reference blocks for the display and Pi (do not print those) | — |
 | `room-faceplate.f3d` | Editable Autodesk Fusion design | — |
@@ -20,7 +20,7 @@ Six printed parts replace an M&S MC602 room station plate. They hold a 7" Touch 
 | 7" display | The display's four M2.5 mounting tabs (70.7 × 140 mm apart, on the back pan) are screwed to the **display carrier** with 4 × M2.5 screws. The carrier is screwed to four posts on the bezel with 4 × M3 self-tapping screws straight into 2.5 mm pilot holes (no inserts). Its corners are enlarged to 15 × 16 mm pads so the screw counterbores keep 3.75–4.75 mm of material all round. The top and bottom bars are widened to 13.7 mm and 15 mm, leaving 2.7–6 mm of material around the display screw counterbores. The top bar stops 0.5 mm short of the shelf insert bosses; the bottom bar has a 2 mm underside pocket over the bottom wall-box screw so its head clears. The glass sits flush against the inside of the bezel's front face, so the display cannot move forward or back when the touchscreen is pressed. A 0.7 mm locating frame around the glass edge centres it. |
 | Pi 5 | Screwed to the display's own Pi standoffs as Raspberry Pi intends. It sits in the wall box through the back plate's 108 × 146 mm cutout. |
 | Speaker (≤ 40 × 28 × 12 mm) | Sits in its frame behind the grille. The speaker retainer plate presses on its back and is fixed with 2 × M3 self-tapping screws into 2.5 mm pilot holes in two 7 × 7 mm posts on the bezel, like the display carrier. Its 16 × 16 mm screw tabs keep 4.75 mm of material around the screw counterbores. Put foam between the plate and a shallower speaker to take up the gap. |
-| Mic board (INMP441, ≤ 14.8 mm square) | Sits in a pocket behind the mic port, sound hole facing the port. The U-shaped mic retainer snaps in behind it past two small bumps; the open side lets the header pins and wires out. |
+| Mic board (round INMP441 module, Ø14 mm, 2 × 3 header pins) | Sits in a round cup (14.6 mm inside) behind the mic port, sound hole facing the port, with the pin rows running left to right. The header strips and long pin ends are on the sound-hole side, so the board rests on an 8.2 mm sound post (4.2 mm wide, between the two pin rows) with a 2 mm sound hole through it; the long pins stop 0.5 mm short of the front face. The round mic retainer snaps in behind the board past two small bumps and presses on its edge. Wires must be **soldered** to the pins (no room for push-on jumper plugs): either to the front pins, leaving through the slots at the top and bottom of the cup, or to the short pin ends, leaving through the retainer opening. Checked against the module's STEP model: it touches only the sound post and the retainer, and the short pin ends clear the back plate by 2.2 mm. |
 | Amp + buck converter | Mount on the electronics shelf, which hangs into the top of the wall box. The shelf has a 5 mm grid of 2.7 mm holes for M2.5 nylon standoffs, small screws or zip ties. It fixes to the back plate with two M3 × 6 screws into M3 heat-set inserts in small bosses. |
 | Bezel | Slides over the back plate and is fixed with four M3 screws, two through its bottom edge and two through its top edge, into M3 heat-set inserts in matching bosses on the back plate. The top screws stop the faceplate being pulled forward from the top. |
 
@@ -42,7 +42,7 @@ Screw heads on the carrier sit in 2.5 mm counterbores so they clear the back pla
 2. Screw the carrier to the display's four mounting tabs (M2.5 × 5).
 3. Mount the Pi 5 on the display's standoffs, connect the ribbon, power and audio wiring.
 4. Lay the display face-down into the bezel and screw the carrier to the four posts (M3 × 8 self-tapping). Drive them gently; stop when snug so the threads in the plastic aren't stripped.
-5. Fit the speaker and screw the speaker retainer to its two posts (M3 × 8 self-tapping, snug only). Fit the mic board and snap the mic retainer in.
+5. Fit the speaker and screw the speaker retainer to its two posts (M3 × 8 self-tapping, snug only). Fit the mic board (pins already soldered and wired) onto the sound post and snap the round mic retainer in behind it. If the retainer is loose, a dab of hot glue holds it.
 6. Screw the electronics shelf to the back plate, then mount the amp and buck converter on it.
 7. Screw the back plate to the wall box (holes 167 mm apart), feeding cables through the cutout.
 8. Slide the bezel over the back plate and fit the four M3 screws, two in the top edge and two in the bottom edge.
