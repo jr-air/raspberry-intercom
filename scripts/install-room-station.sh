@@ -32,7 +32,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.12"
+SCRIPT_VERSION="2.13"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -333,6 +333,10 @@ write_boot_config() {
     # be told to run as clock slave, and HDMI audio must be off.
     audio_overlay="hifiberry-amp4pro,slave"
     sudo sed -i -E 's/^dtoverlay=vc4-kms-v3d$/dtoverlay=vc4-kms-v3d,noaudio/' "$BOOTCFG"
+    # The 10.1" screen and the Amp4 Pro are set up by the overlays below, so
+    # stop the firmware from guessing the display and from loading the HAT's
+    # own (non-slave) overlay from its EEPROM.
+    sudo sed -i -E 's/^display_auto_detect=1/display_auto_detect=0/' "$BOOTCFG"
   else
     display_overlay="vc4-kms-dsi-ili9881-7inch"       # Touch Display 2, 7"
     audio_overlay="googlevoicehat-soundcard"
@@ -344,6 +348,10 @@ write_boot_config() {
   {
     echo "# >>> intercom-room (managed by intercom-room-setup - edit with the script)"
     echo "[all]"
+    if is_master; then
+      grep -q '^display_auto_detect=0' "$BOOTCFG" || echo "display_auto_detect=0"
+      echo "force_eeprom_read=0"
+    fi
     grep -q '^dtoverlay=vc4-kms-v3d' "$BOOTCFG" || { if is_master; then echo "dtoverlay=vc4-kms-v3d,noaudio"; else echo "dtoverlay=vc4-kms-v3d"; fi; }
     echo "dtoverlay=$display_overlay"
     grep -q '^dtparam=audio=off' "$BOOTCFG" || echo "dtparam=audio=off"
@@ -807,6 +815,10 @@ show_status() {
   if is_master; then
     grep -qE '^dtoverlay=vc4-kms-v3d.*noaudio' "$BOOTCFG" 2>/dev/null \
       && echo "  HDMI audio:      OK (off)" || echo "  HDMI audio:      ${c_yellow}expected dtoverlay=vc4-kms-v3d,noaudio${c_off}"
+    grep -q '^display_auto_detect=0' "$BOOTCFG" 2>/dev/null \
+      && echo "  Display detect:  OK (off)" || echo "  Display detect:  ${c_yellow}expected display_auto_detect=0${c_off}"
+    grep -qE '^(force_eeprom_read=0|dtoverlay=[[:space:]]*$)' "$BOOTCFG" 2>/dev/null \
+      && echo "  HAT auto-load:   OK (off)" || echo "  HAT auto-load:   ${c_yellow}expected force_eeprom_read=0${c_off}"
   fi
   echo "  Sound cards:"; aplay -l 2>/dev/null | grep '^card' | sed 's/^/    /' || true
   echo
