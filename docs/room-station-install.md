@@ -419,7 +419,7 @@ settings are the same as a room except for these:
 | | Room | Master |
 | --- | --- | --- |
 | Display overlay | `vc4-kms-dsi-ili9881-7inch` | `vc4-kms-dsi-ili79600-10-1inch` (Touch Display 2, 10.1") |
-| Audio overlay | `googlevoicehat-soundcard` (or `max98357a` with a USB mic) | `hifiberry-amp4pro` |
+| Audio overlay | `googlevoicehat-soundcard` (or `max98357a` with a USB mic) | `hifiberry-amp4pro,slave`, with HDMI audio off (`vc4-kms-v3d,noaudio`) |
 | Microphone | INMP441 on I2S (or USB) | reSpeaker Flex XVF3800 over USB |
 | Echo cancel | MAX98357A out + INMP441 in | Amp4 Pro out + reSpeaker in |
 | Speaker volume | 90% | 90%, with the Amp4 Pro's own **Digital** level capped at -12 dB so the small speakers can't be overdriven |
@@ -442,7 +442,7 @@ intercom-room-setup --status
 ```
 
 The **Boot config** section should show the 10.1" display overlay and
-`hifiberry-amp4pro` as **OK**, and the sound card list should include the
+`hifiberry-amp4pro,slave` and HDMI audio off as **OK**, and the sound card list should include the
 HiFiBerry and the reSpeaker.
 
 To raise or lower the master's speaker limit, add `MASTER_AMP_DB=-6dB` (louder)

@@ -89,4 +89,4 @@ Only set `PSU_MAX_CURRENT=5000` if the buck is genuinely rated for 5A or more
   else to those pins.
 - Leave the reSpeaker core board's **speaker JST and 3.5 mm jack unconnected**.
   All audio out goes through the Amp4 Pro.
-- Enable the amp with `dtoverlay=hifiberry-amp4pro` in `/boot/firmware/config.txt`.
+- Enable the amp with `dtoverlay=hifiberry-amp4pro,slave` and turn HDMI audio off with `dtoverlay=vc4-kms-v3d,noaudio` in `/boot/firmware/config.txt` (the installer does both). On the Pi 5 the card must run as clock slave.

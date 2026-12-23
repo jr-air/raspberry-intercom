@@ -32,7 +32,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.11"
+SCRIPT_VERSION="2.12"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -329,7 +329,10 @@ write_boot_config() {
   local display_overlay audio_overlay
   if is_master; then
     display_overlay="vc4-kms-dsi-ili79600-10-1inch"   # Touch Display 2, 10.1"
-    audio_overlay="hifiberry-amp4pro"
+    # Pi 5: the I2S clock mode is fixed in the overlay, so the Amp4 Pro must
+    # be told to run as clock slave, and HDMI audio must be off.
+    audio_overlay="hifiberry-amp4pro,slave"
+    sudo sed -i -E 's/^dtoverlay=vc4-kms-v3d$/dtoverlay=vc4-kms-v3d,noaudio/' "$BOOTCFG"
   else
     display_overlay="vc4-kms-dsi-ili9881-7inch"       # Touch Display 2, 7"
     audio_overlay="googlevoicehat-soundcard"
@@ -341,7 +344,7 @@ write_boot_config() {
   {
     echo "# >>> intercom-room (managed by intercom-room-setup - edit with the script)"
     echo "[all]"
-    grep -q '^dtoverlay=vc4-kms-v3d' "$BOOTCFG" || echo "dtoverlay=vc4-kms-v3d"
+    grep -q '^dtoverlay=vc4-kms-v3d' "$BOOTCFG" || { if is_master; then echo "dtoverlay=vc4-kms-v3d,noaudio"; else echo "dtoverlay=vc4-kms-v3d"; fi; }
     echo "dtoverlay=$display_overlay"
     grep -q '^dtparam=audio=off' "$BOOTCFG" || echo "dtparam=audio=off"
     echo "dtoverlay=$audio_overlay"
@@ -628,7 +631,7 @@ limit_master_amp() {
   local card db=${MASTER_AMP_DB:--12dB}
   card=$(aplay -l 2>/dev/null | awk -F'[ :]' '/hifiberry/ {print $2; exit}')
   if [[ -z $card ]]; then
-    warn "HiFiBerry card not found in 'aplay -l' - is dtoverlay=hifiberry-amp4pro active?"
+    warn "HiFiBerry card not found in 'aplay -l' - is dtoverlay=hifiberry-amp4pro,slave active?"
     return 0
   fi
   if amixer -c "$card" sset Digital -- "$db" >/dev/null 2>&1; then
@@ -795,12 +798,16 @@ show_status() {
   echo "${c_bold}Boot config${c_off} (display + audio overlays)"
   grep -nE '^[[:space:]]*#?[[:space:]]*dtoverlay=(vc4-kms-dsi-|googlevoicehat|max98357a|hifiberry)' "$BOOTCFG" 2>/dev/null | sed 's/^/  /' || echo "  none found"
   local want_disp want_audio
-  if is_master; then want_disp=ili79600-10-1inch; want_audio=hifiberry-amp4pro
+  if is_master; then want_disp=ili79600-10-1inch; want_audio="hifiberry-amp4pro,slave"
   else want_disp=ili9881-7inch; want_audio=$([[ ${MIC_TYPE:-i2s} == usb ]] && echo max98357a || echo googlevoicehat-soundcard); fi
   grep -q "^dtoverlay=vc4-kms-dsi-$want_disp" "$BOOTCFG" 2>/dev/null \
     && echo "  Display overlay: OK ($want_disp)" || echo "  Display overlay: ${c_yellow}expected $want_disp${c_off}"
   grep -q "^dtoverlay=$want_audio" "$BOOTCFG" 2>/dev/null \
     && echo "  Audio overlay:   OK ($want_audio)" || echo "  Audio overlay:   ${c_yellow}expected $want_audio${c_off}"
+  if is_master; then
+    grep -qE '^dtoverlay=vc4-kms-v3d.*noaudio' "$BOOTCFG" 2>/dev/null \
+      && echo "  HDMI audio:      OK (off)" || echo "  HDMI audio:      ${c_yellow}expected dtoverlay=vc4-kms-v3d,noaudio${c_off}"
+  fi
   echo "  Sound cards:"; aplay -l 2>/dev/null | grep '^card' | sed 's/^/    /' || true
   echo
   echo "${c_bold}Audio${c_off}"
