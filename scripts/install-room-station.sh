@@ -32,7 +32,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.13"
+SCRIPT_VERSION="2.14"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -113,6 +113,7 @@ save_conf() {
     printf 'DIM_AFTER=%q\n'     "${DIM_AFTER:-120}"
     printf 'DIM_LEVEL=%q\n'     "${DIM_LEVEL:-15}"
     if [[ -n ${MASTER_AMP_DB:-} ]]; then printf 'MASTER_AMP_DB=%q\n' "$MASTER_AMP_DB"; fi
+    if [[ -n ${BROWSER_ID:-} ]]; then printf 'BROWSER_ID=%q\n' "$BROWSER_ID"; fi
   } > "$CONF"
   chmod 600 "$CONF"
 }
@@ -401,7 +402,16 @@ if [[ ${DISPLAY_ROTATE:-0} != 0 || ${KIOSK_SCALE:-1} != 1 ]] && command -v wlr-r
     [[ -n $OUT ]] && timeout 5 wlr-randr --output "$OUT" --transform "${DISPLAY_ROTATE:-0}" || true
   fi
 fi
-echo "starting $BROWSER $DASHBOARD_URL"
+# Give the panel a fixed Browser Mod ID (BROWSER_ID in the .conf, default the
+# hostname). Browser Mod keeps its ID in the browser's storage, which is lost
+# if the profile is reset below; passing it in the address keeps the same ID,
+# so the panel stays registered. An ID already in DASHBOARD_URL is kept.
+URL=$DASHBOARD_URL
+if [[ ${BROWSER_ID:-} != none && $URL != *BrowserID=* ]]; then
+  [[ $URL == *\?* ]] && sep='&' || sep='?'
+  URL="$URL${sep}BrowserID=${BROWSER_ID:-$(hostname)}"
+fi
+echo "starting $BROWSER $URL"
 # Clear a stale profile lock left by a hostname change, a cloned card or a
 # power cut ("profile appears to be in use by another computer").
 rm -f "$HOME/.config/chromium/Singleton"* 2>/dev/null || true
@@ -425,7 +435,7 @@ while :; do
     --ozone-platform=wayland --password-store=basic \
     --autoplay-policy=no-user-gesture-required \
     --check-for-update-interval=31536000 \
-    "$DASHBOARD_URL"
+    "$URL"
   rc=$?
   if (( $(date +%s) - start < 30 )); then fails=$((fails + 1)); else fails=0; fi
   echo "$(date): Chromium exited (code $rc), quick failures in a row: $fails"

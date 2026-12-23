@@ -278,6 +278,17 @@ If the screen never dims, your cage build may not support idle detection; dim on
 
 `--force-dark-mode` makes Home Assistant's default theme show in dark mode on the panel only. **Hiding Home Assistant's header and sidebar needs the Kiosk Mode component from HACS** (by NemesisRE); Home Assistant can't do it by itself. Install it, confirm it appears under Settings → Dashboards → Resources, keep the panel user non-admin, and add the `kiosk_mode` block to the dashboard. Full steps and troubleshooting: [home-assistant/README.md](../home-assistant/README.md#kiosk-mode-hacs).
 
+**Browser Mod (optional).** The kiosk adds `?BrowserID=<hostname>` to the dashboard address (for example `intercom-main`), so each panel keeps the same Browser Mod ID even if Chromium's profile is reset. Set `BROWSER_ID=` in `~/.config/intercom-room.conf` to choose another ID, or `BROWSER_ID=none` to leave the address alone; an ID already in `DASHBOARD_URL` is kept. To register a panel once, point it at the Browser Mod panel, turn on **Register**, then put the dashboard back:
+
+```bash
+sed -i 's#^DASHBOARD_URL=.*#DASHBOARD_URL=https://<your-ha>/browser-mod#' ~/.config/intercom-room.conf
+sudo systemctl restart getty@tty1      # turn on Register on the screen, then:
+sed -i 's#^DASHBOARD_URL=.*#DASHBOARD_URL=https://<your-ha>/room-panels/<room>#' ~/.config/intercom-room.conf
+sudo systemctl restart getty@tty1
+```
+
+The Browser Mod panel is normally shown only to admin users, so sign the panel in as an admin for the registration step if it doesn't appear.
+
 The dashboard path `room-panels/room1` is an example; create one dashboard view per room on the hub with that room's call buttons, lights and doorbell camera.
 
 ## Step 6: Install the baresip intercom client
