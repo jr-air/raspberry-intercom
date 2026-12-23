@@ -32,7 +32,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.14"
+SCRIPT_VERSION="2.15"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -112,6 +112,8 @@ save_conf() {
     printf 'PSU_5A=%q\n'        "${PSU_5A:-no}"
     printf 'DIM_AFTER=%q\n'     "${DIM_AFTER:-120}"
     printf 'DIM_LEVEL=%q\n'     "${DIM_LEVEL:-15}"
+    printf 'VNC=%q\n'           "${VNC:-yes}"
+    printf 'VNC_PORT=%q\n'      "${VNC_PORT:-5900}"
     if [[ -n ${MASTER_AMP_DB:-} ]]; then printf 'MASTER_AMP_DB=%q\n' "$MASTER_AMP_DB"; fi
     if [[ -n ${BROWSER_ID:-} ]]; then printf 'BROWSER_ID=%q\n' "$BROWSER_ID"; fi
   } > "$CONF"
@@ -401,6 +403,18 @@ if [[ ${DISPLAY_ROTATE:-0} != 0 || ${KIOSK_SCALE:-1} != 1 ]] && command -v wlr-r
     echo "WARNING: wlr-randr failed - trying rotation only"
     [[ -n $OUT ]] && timeout 5 wlr-randr --output "$OUT" --transform "${DISPLAY_ROTATE:-0}" || true
   fi
+fi
+# Remote screen: wayvnc shares what cage shows (after the rotation above).
+# It listens on 127.0.0.1 only, so it can't be reached over the network -
+# only through an SSH tunnel (ssh -L 5901:localhost:5900 pi@<station>).
+# It has no password of its own; SSH does the logging in and the encryption.
+# VNC=no in the .conf turns it off.
+if [[ ${VNC:-yes} != no ]] && command -v wayvnc >/dev/null; then
+  echo "wayvnc on 127.0.0.1:${VNC_PORT:-5900} (SSH tunnel only)"
+  ( while :; do
+      wayvnc --log-level=warning 127.0.0.1 "${VNC_PORT:-5900}" >>"$HOME/wayvnc.log" 2>&1
+      sleep 5
+    done ) &
 fi
 # Give the panel a fixed Browser Mod ID (BROWSER_ID in the .conf, default the
 # hostname). Browser Mod keeps its ID in the browser's storage, which is lost
@@ -693,6 +707,7 @@ update_station() {
   local before after
   before=$(md5sum "$BOOTCFG" 2>/dev/null | cut -d' ' -f1)
   command -v wlr-randr >/dev/null || install_pkgs wlr-randr
+  [[ ${VNC:-yes} == no ]] || command -v wayvnc >/dev/null || install_pkgs wayvnc
   if [[ -z ${DISPLAY_ROTATE:-} ]] && is_master; then DISPLAY_ROTATE=90; fi
   default_scale
   save_conf            # adds any settings new in this version, with defaults
@@ -751,7 +766,7 @@ full_install() {
 
   info "Installing packages"
   install_pkgs pipewire pipewire-pulse pipewire-alsa wireplumber libspa-0.2-modules \
-               pulseaudio-utils alsa-utils cage swayidle wlr-randr baresip unattended-upgrades
+               pulseaudio-utils alsa-utils cage swayidle wlr-randr wayvnc baresip unattended-upgrades
   # Browser: Pi OS Trixie and later ship 'chromium'; only Bookworm needs the
   # older 'chromium-browser' name.
   apt_get install chromium || apt_get install chromium-browser || die "Could not install Chromium."
@@ -841,6 +856,17 @@ show_status() {
   for s in pipewire wireplumber baresip; do
     printf '  %-12s %s\n' "$s" "$(systemctl --user is-active "$s" 2>/dev/null || true)"
   done
+  local vnc_listen
+  vnc_listen=$(ss -ltnH 2>/dev/null | awk -v p=":${VNC_PORT:-5900}" '$4 ~ p"$" {print $4}' | head -n1)
+  if [[ ${VNC:-yes} == no ]]; then
+    printf '  %-12s %s\n' wayvnc "off (VNC=no)"
+  elif [[ -z $vnc_listen ]]; then
+    printf '  %-12s %s\n' wayvnc "${c_yellow}not listening${c_off} (see ~/wayvnc.log)"
+  elif [[ $vnc_listen == 127.0.0.1:* ]]; then
+    printf '  %-12s %s\n' wayvnc "listening on $vnc_listen (SSH tunnel only)"
+  else
+    printf '  %-12s %s\n' wayvnc "${c_yellow}listening on $vnc_listen - reachable from the network!${c_off}"
+  fi
   local reg
   # The journal is kept in memory only (no per-user journal files), so read
   # the user service's messages from the system journal.

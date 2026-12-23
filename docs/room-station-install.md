@@ -495,6 +495,24 @@ mv ~/.config/chromium ~/.config/chromium.old
 sudo systemctl restart getty@tty1
 ```
 
+## Seeing and using a panel's screen remotely (VNC over SSH)
+
+Each station runs **wayvnc**, which shares exactly what the panel shows, rotated as on the screen, and lets you click and type on it. It listens only on the Pi itself (`127.0.0.1:5900`), so nothing on the network can connect to it directly: you reach it through SSH, which handles the login and encryption. wayvnc has no password of its own.
+
+1. Open an SSH tunnel from your PC (Windows 10/11, macOS and Linux all have `ssh`):
+
+   ```bash
+   ssh -L 5901:localhost:5900 pi@intercom-main
+   ```
+
+   Keep that window open. Local port 5901 is used so it can't clash with a VNC server on your own PC.
+2. In a VNC viewer (TigerVNC or RealVNC Viewer), connect to **`localhost:5901`**. RealVNC Viewer may warn that the connection is unencrypted: it is, but only inside the encrypted SSH tunnel, so it's safe to continue.
+3. Close the viewer and the SSH window when you're done.
+
+With PuTTY instead of `ssh`: Connection → SSH → Tunnels, source port `5901`, destination `localhost:5900`, **Add**, then connect as usual.
+
+`intercom-room-setup --status` shows whether wayvnc is listening and warns if it is ever reachable from the network. Its messages go to `~/wayvnc.log`. Set `VNC=no` in `~/.config/intercom-room.conf` to turn it off, or `VNC_PORT=` to move it, then run `--update` and reboot.
+
 ## Updating a station after `git pull`
 
 The installer copies itself to `/usr/local/bin/intercom-room-setup` (the
