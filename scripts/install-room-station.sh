@@ -32,7 +32,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.15"
+SCRIPT_VERSION="2.16"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -173,8 +173,8 @@ ask_identity() {
     SIP_PASS=$p1; break
   done
 
-  HUB_HOST=$(ask "Hub hostname or IP (Home Assistant + Asterisk)" "${HUB_HOST:-hub.local}")
-  DASHBOARD_URL=$(ask "Dashboard URL for this station" "${DASHBOARD_URL:-http://$HUB_HOST:8123/room-panels/$slug}")
+  HUB_HOST=$(ask "Hub hostname or IP (Home Assistant + Asterisk)" "${HUB_HOST:-hass.snowbeats.com}")
+  DASHBOARD_URL=$(ask "Dashboard URL for this station" "${DASHBOARD_URL:-https://$HUB_HOST/room-panels/$slug}")
 
   # Rooms auto-answer like the old MC602; the master rings by default.
   if [[ -n ${ANSWERMODE:-} ]]; then def_ans=$ANSWERMODE; elif is_master; then def_ans=manual; else def_ans=auto; fi
