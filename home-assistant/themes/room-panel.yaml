@@ -1,0 +1,22 @@
+# Theme for the 7" room panels (720 px wide in portrait).
+#
+# The sections view limits each column to 500 px by default, which left empty
+# space down both sides of the panel. This theme lets a section use the full
+# width. It only changes layout sizes; colours stay Home Assistant's default,
+# and the "modes" lines keep dark mode working (the panels' Chromium asks for
+# dark mode).
+#
+# Install: copy this file to /config/themes/ and make sure configuration.yaml has
+#   frontend:
+#     themes: !include_dir_merge_named themes
+# then restart Home Assistant (or run the action frontend.reload_themes).
+# The room views use it with "theme: room-panel", so no other device changes.
+
+room-panel:
+  ha-view-sections-column-max-width: 720px   # default 500px
+  ha-view-sections-column-min-width: 320px   # default 320px
+  ha-view-sections-column-gap: 8px           # default 32px
+  ha-view-sections-row-gap: 8px              # default 8px
+  modes:
+    light: {}
+    dark: {}
