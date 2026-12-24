@@ -32,7 +32,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.16"
+SCRIPT_VERSION="2.17"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
@@ -93,6 +93,7 @@ load_conf() {
 }
 
 save_conf() {
+  volume_api_defaults
   mkdir -p "$(dirname "$CONF")"
   {
     echo "# Intercom station settings (written by intercom-room-setup v$SCRIPT_VERSION)"
@@ -114,6 +115,9 @@ save_conf() {
     printf 'DIM_LEVEL=%q\n'     "${DIM_LEVEL:-15}"
     printf 'VNC=%q\n'           "${VNC:-yes}"
     printf 'VNC_PORT=%q\n'      "${VNC_PORT:-5900}"
+    printf 'VOLUME_API=%q\n'    "$VOLUME_API"
+    printf 'VOLUME_PORT=%q\n'   "$VOLUME_PORT"
+    printf 'VOLUME_TOKEN=%q\n'  "$VOLUME_TOKEN"
     if [[ -n ${MASTER_AMP_DB:-} ]]; then printf 'MASTER_AMP_DB=%q\n' "$MASTER_AMP_DB"; fi
     if [[ -n ${BROWSER_ID:-} ]]; then printf 'BROWSER_ID=%q\n' "$BROWSER_ID"; fi
   } > "$CONF"
@@ -521,6 +525,161 @@ write_baresip_config() {
   write_baresip_account
 }
 
+# ---------- speaker volume API (for Home Assistant) ---------------------------
+# A tiny HTTP service so Home Assistant can read and set this station's speaker
+# volume (the PipeWire default speaker). On by default on the master, off on
+# rooms (VOLUME_API=yes in the .conf turns it on). Every request needs the
+# header "Authorization: Bearer <VOLUME_TOKEN>"; the token is made here once.
+volume_api_defaults() {
+  if [[ -z ${VOLUME_API:-} ]]; then
+    if is_master; then VOLUME_API=yes; else VOLUME_API=no; fi
+  fi
+  VOLUME_PORT=${VOLUME_PORT:-8765}
+  if [[ -z ${VOLUME_TOKEN:-} ]]; then
+    VOLUME_TOKEN=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
+  fi
+}
+
+write_volume_api() {
+  mkdir -p "$UNIT_DIR" "$HOME/.local/bin"
+  if [[ ${VOLUME_API:-no} != yes ]]; then
+    systemctl --user disable --now intercom-volume.service 2>/dev/null || true
+    return 0
+  fi
+  info "Setting up the speaker volume service for Home Assistant (port ${VOLUME_PORT:-8765})"
+  cat > "$HOME/.local/bin/intercom-volume-api" <<'PYEOF'
+#!/usr/bin/env python3
+"""Lets Home Assistant read and set this station's speaker volume.
+
+GET  /volume                    -> {"volume": 40, "muted": false}
+POST /volume  {"volume": 55}    and/or {"muted": true}
+Every request needs the header:  Authorization: Bearer <VOLUME_TOKEN>
+Settings (VOLUME_PORT, VOLUME_TOKEN) come from ~/.config/intercom-room.conf.
+"""
+import hmac
+import json
+import os
+import re
+import subprocess
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+SINK = "@DEFAULT_AUDIO_SINK@"
+
+
+def load_conf(path):
+    conf = {}
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            m = re.match(r"^([A-Z0-9_]+)=(.*)$", line.strip())
+            if m:
+                conf[m.group(1)] = m.group(2).strip().strip("'\"")
+    return conf
+
+
+CONF = load_conf(os.path.expanduser("~/.config/intercom-room.conf"))
+TOKEN = CONF.get("VOLUME_TOKEN", "")
+PORT = int(CONF.get("VOLUME_PORT", "8765") or 8765)
+
+
+def wpctl(*args):
+    return subprocess.run(["wpctl", *args], capture_output=True, text=True,
+                          timeout=5, check=True).stdout
+
+
+def get_state():
+    out = wpctl("get-volume", SINK)
+    m = re.search(r"Volume:\s*([0-9.]+)", out)
+    if not m:
+        raise RuntimeError(out.strip() or "no default speaker")
+    return {"volume": round(float(m.group(1)) * 100), "muted": "[MUTED]" in out}
+
+
+def as_bool(v):
+    if isinstance(v, str):
+        return v.strip().lower() in ("1", "true", "on", "yes")
+    return bool(v)
+
+
+def set_state(data):
+    if "volume" in data:
+        vol = max(0, min(100, int(round(float(data["volume"])))))
+        wpctl("set-volume", "-l", "1.0", SINK, f"{vol / 100:.2f}")
+    if "muted" in data:
+        wpctl("set-mute", SINK, "1" if as_bool(data["muted"]) else "0")
+
+
+class Handler(BaseHTTPRequestHandler):
+    def send_json(self, code, obj):
+        body = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def allowed(self):
+        if self.path.split("?")[0] != "/volume":
+            self.send_json(404, {"error": "not found"})
+            return False
+        got = self.headers.get("Authorization", "").encode()
+        if not hmac.compare_digest(got, f"Bearer {TOKEN}".encode()):
+            self.send_json(401, {"error": "unauthorized"})
+            return False
+        return True
+
+    def do_GET(self):
+        if not self.allowed():
+            return
+        try:
+            self.send_json(200, get_state())
+        except Exception as e:  # report it, keep serving
+            self.send_json(500, {"error": str(e)})
+
+    def do_POST(self):
+        if not self.allowed():
+            return
+        try:
+            n = min(int(self.headers.get("Content-Length", "0") or 0), 1024)
+            data = json.loads(self.rfile.read(n) or b"{}")
+            if not isinstance(data, dict):
+                raise ValueError("expected a JSON object")
+            set_state(data)
+            self.send_json(200, get_state())
+        except (ValueError, TypeError) as e:
+            self.send_json(400, {"error": str(e)})
+        except Exception as e:
+            self.send_json(500, {"error": str(e)})
+
+    def log_message(self, fmt, *args):  # keep the journal quiet
+        pass
+
+
+if __name__ == "__main__":
+    if len(TOKEN) < 16:
+        sys.exit("VOLUME_TOKEN missing in ~/.config/intercom-room.conf - run intercom-room-setup --update")
+    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+PYEOF
+  chmod 755 "$HOME/.local/bin/intercom-volume-api"
+  cat > "$UNIT_DIR/intercom-volume.service" <<'EOF'
+[Unit]
+Description=Intercom speaker volume API for Home Assistant
+After=pipewire-pulse.service wireplumber.service network-online.target
+Wants=pipewire-pulse.service wireplumber.service
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.local/bin/intercom-volume-api
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+EOF
+  systemctl --user daemon-reload || true
+  systemctl --user enable intercom-volume.service 2>/dev/null || true
+  systemctl --user restart intercom-volume.service 2>/dev/null || true
+}
+
 write_user_services() {
   info "Creating the intercom services"
   mkdir -p "$UNIT_DIR"
@@ -715,6 +874,7 @@ update_station() {
   write_kiosk
   write_baresip_account
   systemctl --user restart baresip.service 2>/dev/null || true
+  write_volume_api
   after=$(md5sum "$BOOTCFG" 2>/dev/null | cut -d' ' -f1)
   if [[ $before != "$after" ]]; then
     echo "Boot settings changed - reboot to apply: sudo reboot"
@@ -780,6 +940,7 @@ full_install() {
   write_kiosk
   write_baresip_config
   write_user_services
+  write_volume_api
   write_hardening
   write_psu_limit
 
@@ -856,6 +1017,9 @@ show_status() {
   for s in pipewire wireplumber baresip; do
     printf '  %-12s %s\n' "$s" "$(systemctl --user is-active "$s" 2>/dev/null || true)"
   done
+  if [[ ${VOLUME_API:-no} == yes ]]; then
+    printf '  %-12s %s\n' volume-api "$(systemctl --user is-active intercom-volume.service 2>/dev/null || true) - http://$(hostname -I 2>/dev/null | awk '{print $1}'):${VOLUME_PORT:-8765}/volume (token: grep VOLUME_TOKEN $CONF)"
+  fi
   local vnc_listen
   vnc_listen=$(ss -ltnH 2>/dev/null | awk -v p=":${VNC_PORT:-5900}" '$4 ~ p"$" {print $4}' | head -n1)
   if [[ ${VNC:-yes} == no ]]; then

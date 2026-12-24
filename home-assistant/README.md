@@ -26,7 +26,7 @@ Three sections side by side:
 | --- | --- | --- |
 | Large clock and the date | A full-width **Master do not disturb** switch | A do-not-disturb switch for every room, two per row, so the master can see and clear them |
 | Daily weather forecast | A large button for each of the 7 rooms and the front door, two per row | Thermostat, front door lock and garage tiles, and **All lights off** (asks first) |
-| Front door camera (tap for live) | **Answer**, **Call all** (asks first) and **Hang up** | Music player |
+| Front door camera (tap for live) | **Answer**, **Call all** (asks first) and **Hang up** | **Speaker volume** slider and **Mute** for the master's own speakers |
 
 Every switch is a full tile: tap anywhere on it to toggle. Sizes are set with
 `grid_options` (a section is 12 columns wide; one row is about 56 px).
@@ -46,6 +46,34 @@ view (from `- title: Master` to the end of that view), and paste everything belo
 `packages/intercom.yaml` in `/config/packages/` (it adds `intercom_dnd_master` and
 `script.intercom_answer`), restart Home Assistant, and replace the entities marked
 `# CHANGE`. The master panel opens `https://<your-home-assistant>/room-panels/master`.
+
+### Master speaker volume
+
+The slider and Mute tile set the volume of the master's own speakers. Installer
+v2.17 runs a small volume service on the master (port 8765, protected by a token);
+Home Assistant talks to it with `packages/intercom_master_volume.yaml`.
+
+1. On the master, after `git pull` and `intercom-room-setup --update`, get the token:
+   `grep VOLUME_TOKEN ~/.config/intercom-room.conf`
+2. Add to `secrets.yaml` (use the master's fixed IP address):
+
+   ```yaml
+   intercom_master_volume_url: http://192.168.12.200:8765/volume
+   intercom_master_volume_auth: "Bearer <the VOLUME_TOKEN value>"
+   ```
+
+3. Copy `packages/intercom_master_volume.yaml` to `/config/packages/`, check the
+   configuration and restart Home Assistant.
+4. Check `number.intercom_master_volume` shows the current volume (the master was
+   at 40 %). Moving it changes the master's volume within a second or two; changes
+   made on the Pi itself show up within 10 seconds.
+
+The slider sets the system volume (0-100 %). The amp's hardware cap
+(`MASTER_AMP_DB`, −12 dB by default) still applies on top, so 100 % on the slider is
+the loudest the cap allows. Test from your PC with
+`curl -H "Authorization: Bearer <token>" http://192.168.12.200:8765/volume`.
+Room stations can have the same service: set `VOLUME_API=yes` in their
+`~/.config/intercom-room.conf` and run `--update`.
 
 ## Set up
 

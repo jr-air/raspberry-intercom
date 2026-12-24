@@ -1,0 +1,87 @@
+# Master speaker volume: a slider and a mute switch on the dashboard that set
+# the master Pi's speaker volume, through the small volume service the
+# installer runs on the master (intercom-volume, port 8765).
+#
+# Add to secrets.yaml (use the master's fixed IP; the token is on the master:
+#   grep VOLUME_TOKEN ~/.config/intercom-room.conf ):
+#
+#   intercom_master_volume_url: http://192.168.12.200:8765/volume
+#   intercom_master_volume_auth: "Bearer <VOLUME_TOKEN from the master>"
+#
+# Entities:
+#   sensor.intercom_master_volume_raw   volume read from the master (0-100), attribute "muted"
+#   number.intercom_master_volume       the slider
+#   switch.intercom_master_mute         mute on/off
+
+rest:
+  - resource: !secret intercom_master_volume_url
+    headers:
+      Authorization: !secret intercom_master_volume_auth
+    scan_interval: 10
+    timeout: 5
+    sensor:
+      - name: Intercom master volume raw
+        unique_id: intercom_master_volume_raw
+        unit_of_measurement: "%"
+        icon: mdi:volume-high
+        value_template: "{{ value_json.volume }}"
+        json_attributes:
+          - muted
+
+rest_command:
+  intercom_master_volume_set:
+    url: !secret intercom_master_volume_url
+    method: post
+    headers:
+      Authorization: !secret intercom_master_volume_auth
+    content_type: application/json
+    payload: '{"volume": {{ volume | int(0) }}}'
+    timeout: 5
+  intercom_master_mute_set:
+    url: !secret intercom_master_volume_url
+    method: post
+    headers:
+      Authorization: !secret intercom_master_volume_auth
+    content_type: application/json
+    payload: '{"muted": {{ "true" if muted else "false" }}}'
+    timeout: 5
+
+template:
+  - number:
+      - name: Intercom master volume
+        unique_id: intercom_master_volume_number
+        icon: mdi:volume-high
+        unit_of_measurement: "%"
+        min: 0
+        max: 100
+        step: 5
+        state: "{{ states('sensor.intercom_master_volume_raw') | int(0) }}"
+        availability: "{{ has_value('sensor.intercom_master_volume_raw') }}"
+        set_value:
+          - action: rest_command.intercom_master_volume_set
+            data:
+              volume: "{{ value }}"
+          - action: homeassistant.update_entity
+            target:
+              entity_id: sensor.intercom_master_volume_raw
+    switch:
+      - name: Intercom master mute
+        unique_id: intercom_master_mute
+        icon: >-
+          {{ 'mdi:volume-off' if state_attr('sensor.intercom_master_volume_raw', 'muted') else 'mdi:volume-high' }}
+        state: "{{ state_attr('sensor.intercom_master_volume_raw', 'muted') == true }}"
+        availability: "{{ has_value('sensor.intercom_master_volume_raw') }}"
+        turn_on:
+          - action: rest_command.intercom_master_mute_set
+            data:
+              muted: true
+          - action: homeassistant.update_entity
+            target:
+              entity_id: sensor.intercom_master_volume_raw
+        turn_off:
+          - action: rest_command.intercom_master_mute_set
+            data:
+              muted: false
+          - action: homeassistant.update_entity
+            target:
+              entity_id: sensor.intercom_master_volume_raw

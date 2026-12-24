@@ -276,6 +276,17 @@ views:
               target: { entity_id: all }
               confirmation:
                 text: Turn off every light in the house?
-          - type: media-control
-            entity: media_player.master           # CHANGE (Music Assistant player)
-            grid_options: { columns: 12 }
+          # Master speaker volume (home-assistant/packages/intercom_master_volume.yaml)
+          - type: tile
+            entity: number.intercom_master_volume
+            name: Speaker volume
+            grid_options: { columns: 9, rows: 2 }
+            features_position: bottom
+            features:
+              - type: numeric-input
+                style: slider
+          - type: tile
+            entity: switch.intercom_master_mute
+            name: Mute
+            vertical: true
+            grid_options: { columns: 3, rows: 2 }
