@@ -18,14 +18,15 @@ script:
     mode: single
     variables:
       panels: &panels
-        - { browser: intercom-main,         ext: "200", dnd: input_boolean.intercom_dnd_master }
-        - { browser: intercom-kitchen,      ext: "201", dnd: input_boolean.intercom_dnd_kitchen }
-        - { browser: intercom-living-room,  ext: "202", dnd: input_boolean.intercom_dnd_living_room }
-        - { browser: intercom-gameroom,     ext: "203", dnd: input_boolean.intercom_dnd_gameroom }
-        - { browser: intercom-main-bedroom, ext: "204", dnd: input_boolean.intercom_dnd_main_bedroom }
-        - { browser: intercom-bedroom-2,    ext: "205", dnd: input_boolean.intercom_dnd_bedroom_2 }
-        - { browser: intercom-bedroom-3,    ext: "206", dnd: input_boolean.intercom_dnd_bedroom_3 }
-        - { browser: intercom-office,       ext: "207", dnd: input_boolean.intercom_dnd_office }
+        # browser = panel hostname; ext = its SIP extension; dnd = the
+        # do-not-disturb switch for that extension (packages/intercom.yaml)
+        - { browser: intercom-main,     ext: "200", dnd: input_boolean.intercom_dnd_master }
+        - { browser: intercom-room01,   ext: "201", dnd: input_boolean.intercom_dnd_kitchen }
+        - { browser: intercom-room02,   ext: "202", dnd: input_boolean.intercom_dnd_living_room }
+        - { browser: intercom-room03,   ext: "203", dnd: input_boolean.intercom_dnd_gameroom }
+        - { browser: intercom-room04,   ext: "204", dnd: input_boolean.intercom_dnd_main_bedroom }
+        - { browser: intercom-room05,   ext: "205", dnd: input_boolean.intercom_dnd_bedroom_2 }
+        - { browser: intercom-gameroom, ext: "206", dnd: input_boolean.intercom_dnd_bedroom_3 }
       names: &names
         "200": Master
         "201": Kitchen

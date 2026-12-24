@@ -79,10 +79,11 @@ Room stations can have the same service: set `VOLUME_API=yes` in their
 ### Browser Mod extras (pop-ups and reload)
 
 `packages/intercom_browser_mod.yaml` needs Browser Mod (HACS) with every panel
-registered under its hostname (`intercom-kitchen`, `intercom-living-room`,
-`intercom-gameroom`, `intercom-main-bedroom`, `intercom-bedroom-2`,
-`intercom-bedroom-3`, `intercom-office`, `intercom-main`). Change the list at the
-top of the file if yours differ. It adds:
+registered under its hostname: `intercom-main` (200), `intercom-room01` (201),
+`intercom-room02` (202), `intercom-room03` (203), `intercom-room04` (204),
+`intercom-room05` (205) and `intercom-gameroom` (206). Change the list at the top of
+the file if yours differ; each entry also names the panel's extension and its
+do-not-disturb switch. It adds:
 
 - **Reload panels:** `script.intercom_refresh_panels` (also a button on the Master
   view) reloads every panel's dashboard, e.g. after editing it.
