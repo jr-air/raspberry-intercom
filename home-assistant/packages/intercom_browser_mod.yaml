@@ -80,8 +80,8 @@ automation:
           timeout: 30000            # closes by itself after 30 s
           content:
             type: picture-entity
-            entity: camera.front_doorbell_2
-            camera_view: live       # live only while the pop-up is open
+            entity: camera.front_doorbell_live_view   # Ring live view
+            camera_view: live       # streams only while the pop-up is open
             show_name: false
             show_state: false
 

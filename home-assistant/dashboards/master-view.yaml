@@ -51,11 +51,13 @@ views:
             forecast_type: daily
             grid_options: { columns: 12, rows: 4 }
           - type: picture-entity
-            entity: camera.front_doorbell_2
-            camera_view: auto          # still image refreshed every ~10 s
+            entity: camera.front_doorbell_2           # Ring: picture of the last recording
+            camera_view: auto
             show_name: false
             show_state: false
-            tap_action: { action: more-info }   # opens the live view
+            tap_action:                               # tap: Ring live view
+              action: more-info
+              entity: camera.front_doorbell_live_view
             grid_options: { columns: 12, rows: 4 }
 
       # ======== Section 2: intercom =======================================

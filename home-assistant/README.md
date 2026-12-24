@@ -13,7 +13,7 @@ A dashboard designed for the 7" portrait panels (720 × 1280), one view per room
 
 1. **Top row, three columns:** the date in small text, a large clock in the middle, and the weather forecast on the right.
 2. **Intercom:** a large button for every other room, the master station and the front door; **Call all rooms** (asks for confirmation) and **Hang up**. A red **do-not-disturb** badge on the heading toggles this room's DND.
-3. **Front door:** doorbell camera as a still image refreshed about every 10 seconds; tap for live video. A still image instead of a live stream keeps the Pi's processor (and temperature) low.
+3. **Front door:** the Ring doorbell's last recording as a still picture (`camera.front_doorbell_2`); tap for Ring's live view (`camera.front_doorbell_live_view`). A still picture instead of a live stream keeps the Pi's processor (and temperature) low, and doesn't keep the doorbell streaming.
 4. **This room:** lights with a brightness slider, fan, blinds, thermostat.
 5. **Music:** this room's Music Assistant player, plus two scene buttons.
 
