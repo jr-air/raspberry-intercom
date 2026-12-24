@@ -2,7 +2,8 @@
 # every panel registered under its hostname - see docs/room-station-install.md).
 #
 #   script.intercom_refresh_panels   reload every panel's dashboard at once
-#   Doorbell pop-up                  front door camera on every panel not in DND, 30 s
+#   Doorbell pop-up                  front door camera on every panel not in DND, 30 s,
+#                                    when the Ring doorbell is pressed
 #   Call pop-ups                     "Kitchen is calling" (Answer / Hang up) or
 #                                    "Talking to Kitchen" (Hang up) while a panel is in a call
 #
@@ -46,10 +47,15 @@ automation:
     alias: Intercom - doorbell camera on the panels
     mode: restart
     triggers:
-      # Your doorbell button (CHANGE to its entity, or delete this trigger):
+      # Ring doorbell pressed. The Ring integration reports presses with an
+      # event entity whose state is the time of the last press, so any change
+      # of state is a new press (not counting it coming back after a restart).
+      # Check the name under Settings > Devices > your doorbell (it may end in _2
+      # like the camera).
       - trigger: state
-        entity_id: binary_sensor.front_doorbell_ding          # CHANGE
-        to: "on"
+        entity_id: event.front_doorbell_ding                  # CHANGE if yours differs
+        not_from: [unknown, unavailable]
+        to: null
       # The ESP32 door station (extension 299) starting a call:
       - trigger: template
         value_template: "{{ states('sensor.intercom_calls') is search('(^|;)299[|]') }}"

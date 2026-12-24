@@ -87,9 +87,9 @@ top of the file if yours differ. It adds:
 - **Reload panels:** `script.intercom_refresh_panels` (also a button on the Master
   view) reloads every panel's dashboard, e.g. after editing it.
 - **Doorbell pop-up:** the front door camera, live, on every panel not in
-  do-not-disturb, closing by itself after 30 s. It opens when the door station
-  (extension 299) calls, or when your doorbell entity turns on: change
-  `binary_sensor.front_doorbell_ding` to yours, or delete that trigger.
+  do-not-disturb, closing by itself after 30 s. It opens when the Ring doorbell is
+  pressed (its `event.front_doorbell_ding` entity; check the name under Settings →
+  Devices → your doorbell) or when the door station (extension 299) calls.
 - **Call pop-ups:** while a panel is in a call it shows **Talking to Kitchen** with
   a **Hang up** button; a panel that rings (auto-answer off) shows **Kitchen is
   calling** with **Answer** and **Hang up**. The pop-up closes when the call ends.
