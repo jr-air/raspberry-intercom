@@ -148,7 +148,7 @@ ask_identity() {
   local def_room=${ROOM:-} def_ext=${SIP_EXT:-} def_ans
   if is_master; then def_room=${ROOM:-Master}; def_ext=${SIP_EXT:-200}; fi
   while :; do
-    ROOM=$(ask "Station name (e.g. Kitchen, Bedroom 2, Master)" "$def_room")
+    ROOM=$(ask "Station name (e.g. Room01, Gameroom, Master)" "$def_room")
     slug=$(slugify "$ROOM")
     [[ -n $slug ]] && break
     warn "Please enter a room name."

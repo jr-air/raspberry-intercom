@@ -89,8 +89,8 @@ views:
                 tap_action:
                   action: toggle
           - type: button
-            name: Kitchen
-            icon: mdi:silverware-fork-knife
+            name: Room 01
+            icon: mdi:numeric-1-circle
             icon_height: 44px
             show_state: false
             grid_options: { columns: 4, rows: 2 }
@@ -99,10 +99,10 @@ views:
               perform_action: script.intercom_call
               data:
                 extension: "201"
-                from_extension: "203"   # this room
+                from_extension: "206"   # this room
           - type: button
-            name: Living room
-            icon: mdi:sofa
+            name: Room 02
+            icon: mdi:numeric-2-circle
             icon_height: 44px
             show_state: false
             grid_options: { columns: 4, rows: 2 }
@@ -111,10 +111,22 @@ views:
               perform_action: script.intercom_call
               data:
                 extension: "202"
-                from_extension: "203"   # this room
+                from_extension: "206"   # this room
           - type: button
-            name: Main bedroom
-            icon: mdi:bed-king
+            name: Room 03
+            icon: mdi:numeric-3-circle
+            icon_height: 44px
+            show_state: false
+            grid_options: { columns: 4, rows: 2 }
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data:
+                extension: "203"
+                from_extension: "206"   # this room
+          - type: button
+            name: Room 04
+            icon: mdi:numeric-4-circle
             icon_height: 44px
             show_state: false
             grid_options: { columns: 4, rows: 2 }
@@ -123,10 +135,10 @@ views:
               perform_action: script.intercom_call
               data:
                 extension: "204"
-                from_extension: "203"   # this room
+                from_extension: "206"   # this room
           - type: button
-            name: Bedroom 2
-            icon: mdi:bed
+            name: Room 05
+            icon: mdi:numeric-5-circle
             icon_height: 44px
             show_state: false
             grid_options: { columns: 4, rows: 2 }
@@ -135,22 +147,10 @@ views:
               perform_action: script.intercom_call
               data:
                 extension: "205"
-                from_extension: "203"   # this room
+                from_extension: "206"   # this room
           - type: button
-            name: Bedroom 3
-            icon: mdi:bed
-            icon_height: 44px
-            show_state: false
-            grid_options: { columns: 4, rows: 2 }
-            tap_action:
-              action: perform-action
-              perform_action: script.intercom_call
-              data:
-                extension: "206"
-                from_extension: "203"   # this room
-          - type: button
-            name: Office
-            icon: mdi:desk
+            name: Backyard
+            icon: mdi:pine-tree
             icon_height: 44px
             show_state: false
             grid_options: { columns: 4, rows: 2 }
@@ -159,7 +159,7 @@ views:
               perform_action: script.intercom_call
               data:
                 extension: "207"
-                from_extension: "203"   # this room
+                from_extension: "206"   # this room
           - type: button
             name: Master station
             icon: mdi:tablet-dashboard
@@ -171,7 +171,7 @@ views:
               perform_action: script.intercom_call
               data:
                 extension: "200"
-                from_extension: "203"   # this room
+                from_extension: "206"   # this room
           - type: button
             name: Front door
             icon: mdi:door
@@ -183,7 +183,7 @@ views:
               perform_action: script.intercom_call
               data:
                 extension: "299"
-                from_extension: "203"   # this room
+                from_extension: "206"   # this room
           - type: button
             name: Call all rooms
             icon: mdi:bullhorn
@@ -193,7 +193,7 @@ views:
             tap_action:
               action: perform-action
               perform_action: script.intercom_page_all
-              data: { from_extension: "203" }
+              data: { from_extension: "206" }
               confirmation:
                 text: Talk to every room?
           - type: button
@@ -205,7 +205,7 @@ views:
             tap_action:
               action: perform-action
               perform_action: script.intercom_hangup
-              data: { from_extension: "203" }
+              data: { from_extension: "206" }
 
       # ---- Front door ----------------------------------------------------
       - type: grid
@@ -336,8 +336,8 @@ views:
             tap_action: { action: toggle }
             icon_tap_action: { action: toggle }
           - type: button
-            name: Kitchen
-            icon: mdi:silverware-fork-knife
+            name: Room 01
+            icon: mdi:numeric-1-circle
             show_state: false
             grid_options: { columns: 6, rows: 2 }
             tap_action:
@@ -345,14 +345,41 @@ views:
               perform_action: script.intercom_call
               data: { extension: "201", from_extension: "200" }
           - type: button
-            name: Living room
-            icon: mdi:sofa
+            name: Room 02
+            icon: mdi:numeric-2-circle
             show_state: false
             grid_options: { columns: 6, rows: 2 }
             tap_action:
               action: perform-action
               perform_action: script.intercom_call
               data: { extension: "202", from_extension: "200" }
+          - type: button
+            name: Room 03
+            icon: mdi:numeric-3-circle
+            show_state: false
+            grid_options: { columns: 6, rows: 2 }
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data: { extension: "203", from_extension: "200" }
+          - type: button
+            name: Room 04
+            icon: mdi:numeric-4-circle
+            show_state: false
+            grid_options: { columns: 6, rows: 2 }
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data: { extension: "204", from_extension: "200" }
+          - type: button
+            name: Room 05
+            icon: mdi:numeric-5-circle
+            show_state: false
+            grid_options: { columns: 6, rows: 2 }
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data: { extension: "205", from_extension: "200" }
           - type: button
             name: Gameroom
             icon: mdi:controller
@@ -361,37 +388,10 @@ views:
             tap_action:
               action: perform-action
               perform_action: script.intercom_call
-              data: { extension: "203", from_extension: "200" }
-          - type: button
-            name: Main bedroom
-            icon: mdi:bed-king
-            show_state: false
-            grid_options: { columns: 6, rows: 2 }
-            tap_action:
-              action: perform-action
-              perform_action: script.intercom_call
-              data: { extension: "204", from_extension: "200" }
-          - type: button
-            name: Bedroom 2
-            icon: mdi:bed
-            show_state: false
-            grid_options: { columns: 6, rows: 2 }
-            tap_action:
-              action: perform-action
-              perform_action: script.intercom_call
-              data: { extension: "205", from_extension: "200" }
-          - type: button
-            name: Bedroom 3
-            icon: mdi:bed
-            show_state: false
-            grid_options: { columns: 6, rows: 2 }
-            tap_action:
-              action: perform-action
-              perform_action: script.intercom_call
               data: { extension: "206", from_extension: "200" }
           - type: button
-            name: Office
-            icon: mdi:desk
+            name: Backyard
+            icon: mdi:pine-tree
             show_state: false
             grid_options: { columns: 6, rows: 2 }
             tap_action:
@@ -445,16 +445,37 @@ views:
             heading_style: subtitle
             icon: mdi:bell-off
           - type: tile
-            entity: input_boolean.intercom_dnd_kitchen
-            name: Kitchen
-            icon: mdi:silverware-fork-knife
+            entity: input_boolean.intercom_dnd_room01
+            name: Room 01
+            icon: mdi:numeric-1-circle
             grid_options: { columns: 6, rows: 1 }
             tap_action: { action: toggle }
             icon_tap_action: { action: toggle }
           - type: tile
-            entity: input_boolean.intercom_dnd_living_room
-            name: Living room
-            icon: mdi:sofa
+            entity: input_boolean.intercom_dnd_room02
+            name: Room 02
+            icon: mdi:numeric-2-circle
+            grid_options: { columns: 6, rows: 1 }
+            tap_action: { action: toggle }
+            icon_tap_action: { action: toggle }
+          - type: tile
+            entity: input_boolean.intercom_dnd_room03
+            name: Room 03
+            icon: mdi:numeric-3-circle
+            grid_options: { columns: 6, rows: 1 }
+            tap_action: { action: toggle }
+            icon_tap_action: { action: toggle }
+          - type: tile
+            entity: input_boolean.intercom_dnd_room04
+            name: Room 04
+            icon: mdi:numeric-4-circle
+            grid_options: { columns: 6, rows: 1 }
+            tap_action: { action: toggle }
+            icon_tap_action: { action: toggle }
+          - type: tile
+            entity: input_boolean.intercom_dnd_room05
+            name: Room 05
+            icon: mdi:numeric-5-circle
             grid_options: { columns: 6, rows: 1 }
             tap_action: { action: toggle }
             icon_tap_action: { action: toggle }
@@ -466,30 +487,9 @@ views:
             tap_action: { action: toggle }
             icon_tap_action: { action: toggle }
           - type: tile
-            entity: input_boolean.intercom_dnd_main_bedroom
-            name: Main bedroom
-            icon: mdi:bed-king
-            grid_options: { columns: 6, rows: 1 }
-            tap_action: { action: toggle }
-            icon_tap_action: { action: toggle }
-          - type: tile
-            entity: input_boolean.intercom_dnd_bedroom_2
-            name: Bedroom 2
-            icon: mdi:bed
-            grid_options: { columns: 6, rows: 1 }
-            tap_action: { action: toggle }
-            icon_tap_action: { action: toggle }
-          - type: tile
-            entity: input_boolean.intercom_dnd_bedroom_3
-            name: Bedroom 3
-            icon: mdi:bed
-            grid_options: { columns: 6, rows: 1 }
-            tap_action: { action: toggle }
-            icon_tap_action: { action: toggle }
-          - type: tile
-            entity: input_boolean.intercom_dnd_office
-            name: Office
-            icon: mdi:desk
+            entity: input_boolean.intercom_dnd_backyard
+            name: Backyard
+            icon: mdi:pine-tree
             grid_options: { columns: 6, rows: 1 }
             tap_action: { action: toggle }
             icon_tap_action: { action: toggle }

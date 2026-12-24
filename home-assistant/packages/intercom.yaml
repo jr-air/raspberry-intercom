@@ -20,32 +20,32 @@
 input_boolean:
   # One do-not-disturb switch per room. The hub's dialplan checks it before
   # auto-answering into that room.
-  intercom_dnd_kitchen:
-    name: Kitchen do not disturb
+  intercom_dnd_room01:
+    name: Room 01 do not disturb
     icon: mdi:bell-off
-  intercom_dnd_living_room:
-    name: Living room do not disturb
+  intercom_dnd_room02:
+    name: Room 02 do not disturb
+    icon: mdi:bell-off
+  intercom_dnd_room03:
+    name: Room 03 do not disturb
+    icon: mdi:bell-off
+  intercom_dnd_room04:
+    name: Room 04 do not disturb
+    icon: mdi:bell-off
+  intercom_dnd_room05:
+    name: Room 05 do not disturb
     icon: mdi:bell-off
   intercom_dnd_gameroom:
     name: Gameroom do not disturb
     icon: mdi:bell-off
-  intercom_dnd_main_bedroom:
-    name: Main bedroom do not disturb
-    icon: mdi:bell-off
-  intercom_dnd_bedroom_2:
-    name: Bedroom 2 do not disturb
-    icon: mdi:bell-off
-  intercom_dnd_bedroom_3:
-    name: Bedroom 3 do not disturb
-    icon: mdi:bell-off
-  intercom_dnd_office:
-    name: Office do not disturb
+  intercom_dnd_backyard:
+    name: Backyard do not disturb
     icon: mdi:bell-off
   intercom_dnd_master:
     name: Master do not disturb
     icon: mdi:bell-off
 
-# What the master screen shows above the call buttons ("Calling Kitchen...",
+# What the master screen shows above the call buttons ("Calling Room 01...",
 # or why a call failed). Written by the scripts below; cleared when the call
 # ends. Add intercom_status_201 ... the same way if a room panel should show it.
 input_text:
@@ -165,9 +165,9 @@ script:
             target: { entity_id: "input_text.intercom_status_{{ from_extension }}" }
             data:
               value: >-
-                Calling {{ {'200': 'Master', '201': 'Kitchen', '202': 'Living room',
-                '203': 'Gameroom', '204': 'Main bedroom', '205': 'Bedroom 2',
-                '206': 'Bedroom 3', '207': 'Office', '299': 'Front door'}.get(extension | string, extension) }}...
+                Calling {{ {'200': 'Master', '201': 'Room 01', '202': 'Room 02',
+                '203': 'Room 03', '204': 'Room 04', '205': 'Room 05',
+                '206': 'Gameroom', '207': 'Backyard', '299': 'Front door'}.get(extension | string, extension) }}...
       # Rings the caller's own panel (it answers by itself), then connects it
       # to the room being called.
       - action: script.intercom_originate
@@ -281,13 +281,13 @@ automation:
       - trigger: state
         entity_id:
           - input_boolean.intercom_dnd_master
-          - input_boolean.intercom_dnd_kitchen
-          - input_boolean.intercom_dnd_living_room
+          - input_boolean.intercom_dnd_room01
+          - input_boolean.intercom_dnd_room02
+          - input_boolean.intercom_dnd_room03
+          - input_boolean.intercom_dnd_room04
+          - input_boolean.intercom_dnd_room05
           - input_boolean.intercom_dnd_gameroom
-          - input_boolean.intercom_dnd_main_bedroom
-          - input_boolean.intercom_dnd_bedroom_2
-          - input_boolean.intercom_dnd_bedroom_3
-          - input_boolean.intercom_dnd_office
+          - input_boolean.intercom_dnd_backyard
       - trigger: homeassistant
         event: start
       - trigger: time_pattern
@@ -295,13 +295,13 @@ automation:
     variables:
       dnd_map:
         "200": input_boolean.intercom_dnd_master
-        "201": input_boolean.intercom_dnd_kitchen
-        "202": input_boolean.intercom_dnd_living_room
-        "203": input_boolean.intercom_dnd_gameroom
-        "204": input_boolean.intercom_dnd_main_bedroom
-        "205": input_boolean.intercom_dnd_bedroom_2
-        "206": input_boolean.intercom_dnd_bedroom_3
-        "207": input_boolean.intercom_dnd_office
+        "201": input_boolean.intercom_dnd_room01
+        "202": input_boolean.intercom_dnd_room02
+        "203": input_boolean.intercom_dnd_room03
+        "204": input_boolean.intercom_dnd_room04
+        "205": input_boolean.intercom_dnd_room05
+        "206": input_boolean.intercom_dnd_gameroom
+        "207": input_boolean.intercom_dnd_backyard
     actions:
       - repeat:
           for_each: "{{ dnd_map | list }}"

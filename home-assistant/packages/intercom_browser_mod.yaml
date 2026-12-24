@@ -4,8 +4,8 @@
 #   script.intercom_refresh_panels   reload every panel's dashboard at once
 #   Doorbell pop-up                  front door camera on every panel not in DND, 30 s,
 #                                    when the Ring doorbell is pressed
-#   Call pop-ups                     "Kitchen is calling" (Answer / Hang up) or
-#                                    "Talking to Kitchen" (Hang up) while a panel is in a call
+#   Call pop-ups                     "Room 01 is calling" (Answer / Hang up) or
+#                                    "Talking to Room 01" (Hang up) while a panel is in a call
 #
 # The panel list is in the script below (browser ID = the panel's hostname).
 # Change it there if your hostnames differ; the automations reuse it.
@@ -21,21 +21,22 @@ script:
         # browser = panel hostname; ext = its SIP extension; dnd = the
         # do-not-disturb switch for that extension (packages/intercom.yaml)
         - { browser: intercom-main,     ext: "200", dnd: input_boolean.intercom_dnd_master }
-        - { browser: intercom-room01,   ext: "201", dnd: input_boolean.intercom_dnd_kitchen }
-        - { browser: intercom-room02,   ext: "202", dnd: input_boolean.intercom_dnd_living_room }
-        - { browser: intercom-room03,   ext: "203", dnd: input_boolean.intercom_dnd_gameroom }
-        - { browser: intercom-room04,   ext: "204", dnd: input_boolean.intercom_dnd_main_bedroom }
-        - { browser: intercom-room05,   ext: "205", dnd: input_boolean.intercom_dnd_bedroom_2 }
-        - { browser: intercom-gameroom, ext: "206", dnd: input_boolean.intercom_dnd_bedroom_3 }
+        - { browser: intercom-room01,   ext: "201", dnd: input_boolean.intercom_dnd_room01 }
+        - { browser: intercom-room02,   ext: "202", dnd: input_boolean.intercom_dnd_room02 }
+        - { browser: intercom-room03,   ext: "203", dnd: input_boolean.intercom_dnd_room03 }
+        - { browser: intercom-room04,   ext: "204", dnd: input_boolean.intercom_dnd_room04 }
+        - { browser: intercom-room05,   ext: "205", dnd: input_boolean.intercom_dnd_room05 }
+        - { browser: intercom-gameroom, ext: "206", dnd: input_boolean.intercom_dnd_gameroom }
+        - { browser: intercom-backyard, ext: "207", dnd: input_boolean.intercom_dnd_backyard }
       names: &names
         "200": Master
-        "201": Kitchen
-        "202": Living room
-        "203": Gameroom
-        "204": Main bedroom
-        "205": Bedroom 2
-        "206": Bedroom 3
-        "207": Office
+        "201": Room 01
+        "202": Room 02
+        "203": Room 03
+        "204": Room 04
+        "205": Room 05
+        "206": Gameroom
+        "207": Backyard
         "299": Front door
     sequence:
       - action: browser_mod.refresh

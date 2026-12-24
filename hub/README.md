@@ -7,7 +7,7 @@ interface (ARI), so a tap on a dashboard button rings the right panels.
 | Extension | Panel |
 | --- | --- |
 | 200 | Master |
-| 201-207 | Kitchen, Living room, Gameroom, Main bedroom, Bedroom 2, Bedroom 3, Office |
+| 201-207 | Room 01, Room 02, Room 03, Room 04, Room 05, Gameroom, Backyard |
 | 250 | All-call (every room except the caller and rooms in do not disturb) |
 | 299 | Front door |
 
@@ -84,12 +84,12 @@ the **Samba share** (`\\<home-assistant-ip>\addon_configs`).
 
 ## How a call works
 
-1. Tapping **Kitchen** on the Gameroom panel runs `script.intercom_call` with
-   `from_extension: 203`, `extension: 201`.
-2. Home Assistant asks Asterisk (ARI) to dial `Local/203@intercom-self`. Asterisk
+1. Tapping **Room 01** on the Gameroom panel runs `script.intercom_call` with
+   `from_extension: 206`, `extension: 201`.
+2. Home Assistant asks Asterisk (ARI) to dial `Local/206@intercom-self`. Asterisk
    rings the Gameroom panel with an auto-answer header, so it connects at once.
 3. That call then continues into extension 201 of the `[intercom]` dialplan,
-   which checks `DND_201` and dials the Kitchen panel. Rooms auto-answer, so the
+   which checks `DND_201` and dials the Room 01 panel. Rooms auto-answer, so the
    two rooms are talking.
 
 Do not disturb: Home Assistant writes `DND_200`...`DND_207` into Asterisk

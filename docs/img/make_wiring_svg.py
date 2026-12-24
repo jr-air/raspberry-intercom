@@ -162,7 +162,7 @@ s.wire([(190, 150), (260, 150)], '#2ca02c', 'G', 225, 166, width=3)
 s.pin(490, 150, '+V', 'r'); s.pin(490, 175, '-V', 'r')
 s.box(580, 60, 220, 460, 'Fuse block + 0V bus', 'one 2A fuse per run')
 s.wire([(490, 150), (580, 150)], C['v24'], '+24V', 535, 142, width=4); s.wire([(490, 175), (580, 175)], C['gnd'], '0V', 535, 192, width=4)
-runs = ['Kitchen', 'Living', 'Gameroom', 'Main bedroom', 'Bedroom 2', 'Bedroom 3', 'Office', 'Door station']
+runs = ['Room 01', 'Room 02', 'Room 03', 'Room 04', 'Room 05', 'Gameroom', 'Backyard', 'Door station']
 for i, r in enumerate(runs):
     y = 210 + i*38
     s.pin(800, y, f'F{i+1} 2A', 'r')

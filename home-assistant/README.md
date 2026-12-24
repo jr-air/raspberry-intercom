@@ -81,7 +81,7 @@ Room stations can have the same service: set `VOLUME_API=yes` in their
 `packages/intercom_browser_mod.yaml` needs Browser Mod (HACS) with every panel
 registered under its hostname: `intercom-main` (200), `intercom-room01` (201),
 `intercom-room02` (202), `intercom-room03` (203), `intercom-room04` (204),
-`intercom-room05` (205) and `intercom-gameroom` (206). Change the list at the top of
+`intercom-room05` (205), `intercom-gameroom` (206) and `intercom-backyard` (207). Change the list at the top of
 the file if yours differ; each entry also names the panel's extension and its
 do-not-disturb switch. It adds:
 
@@ -91,8 +91,8 @@ do-not-disturb switch. It adds:
   do-not-disturb, closing by itself after 30 s. It opens when the Ring doorbell is
   pressed (its `event.front_doorbell_ding` entity; check the name under Settings →
   Devices → your doorbell) or when the door station (extension 299) calls.
-- **Call pop-ups:** while a panel is in a call it shows **Talking to Kitchen** with
-  a **Hang up** button; a panel that rings (auto-answer off) shows **Kitchen is
+- **Call pop-ups:** while a panel is in a call it shows **Talking to Room 01** with
+  a **Hang up** button; a panel that rings (auto-answer off) shows **Room 01 is
   calling** with **Answer** and **Hang up**. The pop-up closes when the call ends.
   It uses `sensor.intercom_calls`, added to `packages/intercom.yaml`.
 
@@ -152,14 +152,16 @@ The panels hide Home Assistant's header and sidebar with **Kiosk Mode** by Nemes
 | Station | Extension |
 | --- | --- |
 | Master | 200 |
-| Kitchen | 201 |
-| Living room | 202 |
-| Gameroom | 203 |
-| Main bedroom | 204 |
-| Bedroom 2 | 205 |
-| Bedroom 3 | 206 |
-| Office | 207 |
+| Room 01 (`intercom-room01`) | 201 |
+| Room 02 (`intercom-room02`) | 202 |
+| Room 03 (`intercom-room03`) | 203 |
+| Room 04 (`intercom-room04`) | 204 |
+| Room 05 (`intercom-room05`) | 205 |
+| Gameroom (`intercom-gameroom`) | 206 |
+| Backyard (`intercom-backyard`) | 207 |
 | Front door | 299 |
+
+In the installer, type the station name without a space (`Room01`, `Gameroom`, `Backyard`) so the hostname becomes `intercom-room01` and the dashboard address ends in `/room-panels/room01`; give each room view the matching `path`.
 
 Change the room names and numbers to match your house; they must match the extensions set on each panel by the install script.
 
