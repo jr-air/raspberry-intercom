@@ -56,6 +56,7 @@ input_text:
 # Live call state of the master, read from Asterisk every 3 seconds.
 #   sensor.intercom_master_call: idle | Ringing (incoming, tap Answer) | Up
 #   sensor.intercom_master_peer: extension on the other end, if Asterisk knows it
+#   sensor.intercom_calls: every station's call legs (used by the panel pop-ups)
 rest:
   - resource: http://127.0.0.1:8088/ari/channels
     username: !secret asterisk_ari_user
@@ -77,6 +78,18 @@ rest:
         value_template: >-
           {% set ch = value_json | selectattr('name', 'match', 'PJSIP/200-') | list %}
           {{ ch[0].connected.number if ch and ch[0].connected.number else 'none' }}
+      # Every station's call, for the pop-ups in intercom_browser_mod.yaml:
+      # "ext|state|other ext" per call leg, joined with ";" (or "idle").
+      # e.g. "203|Up|201;201|Up|203"
+      - name: Intercom calls
+        unique_id: intercom_calls
+        icon: mdi:phone-in-talk
+        value_template: >-
+          {% set ns = namespace(out=[]) %}
+          {% for c in value_json if c.name is match('PJSIP/2[0-9][0-9]-') %}
+            {% set ns.out = ns.out + [c.name[6:9] ~ '|' ~ c.state ~ '|' ~ (c.connected.number | default('', true))] %}
+          {% endfor %}
+          {{ ns.out | join(';') if ns.out else 'idle' }}
 
 rest_command:
   # Start a call: Asterisk dials ENDPOINT, and once it answers, runs

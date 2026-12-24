@@ -517,6 +517,18 @@ views:
               target: { entity_id: all }
               confirmation:
                 text: Turn off every light in the house?
+          # Reload every panel's dashboard (packages/intercom_browser_mod.yaml)
+          - type: button
+            name: Reload panels
+            icon: mdi:refresh
+            icon_height: 32px
+            show_state: false
+            grid_options: { columns: 12, rows: 1 }
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_refresh_panels
+              confirmation:
+                text: Reload the dashboard on every panel?
           # Master speaker volume (home-assistant/packages/intercom_master_volume.yaml)
           - type: tile
             entity: number.intercom_master_volume

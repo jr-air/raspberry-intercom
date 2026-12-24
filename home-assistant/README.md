@@ -76,6 +76,27 @@ the loudest the cap allows. Test from your PC with
 Room stations can have the same service: set `VOLUME_API=yes` in their
 `~/.config/intercom-room.conf` and run `--update`.
 
+### Browser Mod extras (pop-ups and reload)
+
+`packages/intercom_browser_mod.yaml` needs Browser Mod (HACS) with every panel
+registered under its hostname (`intercom-kitchen`, `intercom-living-room`,
+`intercom-gameroom`, `intercom-main-bedroom`, `intercom-bedroom-2`,
+`intercom-bedroom-3`, `intercom-office`, `intercom-main`). Change the list at the
+top of the file if yours differ. It adds:
+
+- **Reload panels:** `script.intercom_refresh_panels` (also a button on the Master
+  view) reloads every panel's dashboard, e.g. after editing it.
+- **Doorbell pop-up:** the front door camera, live, on every panel not in
+  do-not-disturb, closing by itself after 30 s. It opens when the door station
+  (extension 299) calls, or when your doorbell entity turns on: change
+  `binary_sensor.front_doorbell_ding` to yours, or delete that trigger.
+- **Call pop-ups:** while a panel is in a call it shows **Talking to Kitchen** with
+  a **Hang up** button; a panel that rings (auto-answer off) shows **Kitchen is
+  calling** with **Answer** and **Hang up**. The pop-up closes when the call ends.
+  It uses `sensor.intercom_calls`, added to `packages/intercom.yaml`.
+
+Copy both packages to `/config/packages/`, check the configuration and restart.
+
 ## Set up
 
 1. **Helpers and scripts:** add to `configuration.yaml` (once):
