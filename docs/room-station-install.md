@@ -517,7 +517,11 @@ With PuTTY instead of `ssh`: Connection → SSH → Tunnels, source port `5901`,
 
 The installer copies itself to `/usr/local/bin/intercom-room-setup` (the
 `intercom-room-setup` command, also used by the one-time audio service). A
-`git pull` only updates the copy in your checkout, so run the new copy once:
+`git pull` only updates the copy in your checkout. From v2.18 on,
+`intercom-room-setup` notices a newer version in `~/raspberry-intercom` and uses
+it, so `git pull` then `intercom-room-setup --update` is enough. On a station
+still below v2.18 (the first line of `--status` shows the version), run the
+checkout's copy once:
 
 ```bash
 cd ~/raspberry-intercom

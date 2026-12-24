@@ -32,8 +32,9 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.17"
+SCRIPT_VERSION="2.18"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
+ORIG_ARGS=("$@")   # kept for handing over to a newer checkout copy
 CONF="$HOME/.config/intercom-room.conf"
 LOG="$HOME/intercom-setup.log"
 BOOTCFG="/boot/firmware/config.txt"
@@ -836,6 +837,7 @@ limit_master_amp() {
 # ---------- modes --------------------------------------------------------------
 preflight() {
   [[ $EUID -ne 0 ]] || die "Run this as your normal user (e.g. pi), not with sudo. It will ask for sudo when needed."
+  use_newer_checkout
   sudo -v || die "This user needs sudo rights."
   if ! grep -qa 'Raspberry Pi 5' /proc/device-tree/model 2>/dev/null; then
     warn "This does not look like a Raspberry Pi 5 ($(tr -d '\0' </proc/device-tree/model 2>/dev/null || echo unknown))."
@@ -844,6 +846,25 @@ preflight() {
   # Running a newer copy (e.g. from a git checkout)? Make it the installed one,
   # so intercom-room-setup and the --finish service use the same version.
   install_self
+}
+
+# Run as intercom-room-setup but a git checkout has a newer version (after a
+# 'git pull')? Hand over to the checkout's copy, which then installs itself, so
+# 'git pull' + 'intercom-room-setup --update' always runs the latest version.
+use_newer_checkout() {
+  local me src newer v
+  me=$(readlink -f "${BASH_SOURCE[0]}")
+  [[ $me == "$INSTALL_PATH" ]] || return 0
+  [[ -z ${INTERCOM_HANDOFF:-} ]] || return 0
+  src="${INTERCOM_REPO:-$HOME/raspberry-intercom}/scripts/install-room-station.sh"
+  [[ -f $src ]] || return 0
+  v=$(sed -n 's/^SCRIPT_VERSION="\(.*\)"/\1/p' "$src" | head -n1)
+  [[ -n $v && $v != "$SCRIPT_VERSION" ]] || return 0
+  newer=$(printf '%s\n%s\n' "$v" "$SCRIPT_VERSION" | sort -V | tail -n1)
+  if [[ $newer == "$v" ]]; then
+    echo "Found v$v in $src (installed: v$SCRIPT_VERSION) - using it."
+    INTERCOM_HANDOFF=1 exec bash "$src" "${ORIG_ARGS[@]}"
+  fi
 }
 
 install_self() {
