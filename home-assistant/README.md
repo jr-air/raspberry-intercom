@@ -5,7 +5,6 @@ A dashboard designed for the 7" portrait panels (720 × 1280), one view per room
 | File | What it is |
 | --- | --- |
 | [`dashboards/room-panels.yaml`](dashboards/room-panels.yaml) | The dashboard (paste into the raw configuration editor): the Gameroom example view and the Main (master) view |
-| [`dashboards/master-view.yaml`](dashboards/master-view.yaml) | Just the Main (master) view, to add to a dashboard you've already customized |
 | [`themes/room-panel.yaml`](themes/room-panel.yaml) | Theme that lets the room views' sections fill the 7" panel's width (layout only; colours and dark mode unchanged) |
 | [`packages/intercom.yaml`](packages/intercom.yaml) | Do-not-disturb switches per room and the intercom call scripts the buttons use |
 
@@ -43,7 +42,7 @@ other call buttons, it only logs the action until the hub's Asterisk is set up.
 
 **To add or replace it:** open the Raw configuration editor, delete any old Main
 view (from `- title: Main` to the end of that view), and paste everything below
-`views:` from `master-view.yaml` at the very end. Then update
+the Main view from `room-panels.yaml` (from `- title: Main` to the end of the file) at the very end. Then update
 `packages/intercom.yaml` in `/config/packages/` (it adds `intercom_dnd_master` and
 `script.intercom_answer`), restart Home Assistant, and replace the entities marked
 `# CHANGE`. The master panel opens `https://<your-home-assistant>/room-panels/main`.
