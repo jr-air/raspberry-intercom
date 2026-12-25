@@ -4,8 +4,8 @@ A dashboard designed for the 7" portrait panels (720 × 1280), one view per room
 
 | File | What it is |
 | --- | --- |
-| [`dashboards/room-panels.yaml`](dashboards/room-panels.yaml) | The dashboard (paste into the raw configuration editor): the Gameroom example view and the Master view |
-| [`dashboards/master-view.yaml`](dashboards/master-view.yaml) | Just the Master view, to add to a dashboard you've already customized |
+| [`dashboards/room-panels.yaml`](dashboards/room-panels.yaml) | The dashboard (paste into the raw configuration editor): the Gameroom example view and the Main (master) view |
+| [`dashboards/master-view.yaml`](dashboards/master-view.yaml) | Just the Main (master) view, to add to a dashboard you've already customized |
 | [`themes/room-panel.yaml`](themes/room-panel.yaml) | Theme that lets the room views' sections fill the 7" panel's width (layout only; colours and dark mode unchanged) |
 | [`packages/intercom.yaml`](packages/intercom.yaml) | Do-not-disturb switches per room and the intercom call scripts the buttons use |
 
