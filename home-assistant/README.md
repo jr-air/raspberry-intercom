@@ -4,7 +4,7 @@ A dashboard designed for the 7" portrait panels (720 × 1280), one view per room
 
 | File | What it is |
 | --- | --- |
-| [`dashboards/room-panels.yaml`](dashboards/room-panels.yaml) | The dashboard (paste into the raw configuration editor): the Gameroom example view and the Main (master) view |
+| [`dashboards/room-panels.yaml`](dashboards/room-panels.yaml) | The dashboard (paste into the raw configuration editor): a view for every room (Room 01–05, Gameroom, Backyard) and the Main (master) view |
 | [`themes/room-panel.yaml`](themes/room-panel.yaml) | Theme that lets the room views' sections fill the 7" panel's width (layout only; colours and dark mode unchanged) |
 | [`packages/intercom.yaml`](packages/intercom.yaml) | Do-not-disturb switches per room and the intercom call scripts the buttons use |
 
@@ -120,7 +120,7 @@ Copy both packages to `/config/packages/`, check the configuration and restart.
 
    Restart, or run the action `frontend.reload_themes`.
 3. **Dashboard:** Settings → Dashboards → **Add dashboard** → New dashboard from scratch, title "Room panels", URL `room-panels`. Open it → pencil → ⋮ → **Raw configuration editor**, paste `dashboards/room-panels.yaml`, and replace every entity marked `# CHANGE` with yours (or delete cards you don't need).
-4. **One view per room:** copy the Gameroom view for each room and change its `title`, `path`, the `from_extension` number on every call button (that room's own extension), the do-not-disturb helper, and the room's entities. Remove the room's own button from its call list. Keep `theme: room-panel` and `max_columns: 1`.
+4. **Room views:** the file has a view for every room: Room 01–05 (`room01`–`room05`), Gameroom (`gameroom`) and Backyard (`backyard`), all with the same layout. Each already has its own extension on every button, its own do-not-disturb badge, and leaves out its own call button. Change only the room tiles marked `# CHANGE` (lights, fan, blinds) to that room's entities, or delete the ones a room doesn't have.
 5. **Panel URL:** each panel opens `https://<your-home-assistant>/room-panels/<path>`.
 6. **Header and sidebar: install the Kiosk Mode component (required to hide them).** Home Assistant cannot hide its header and sidebar on its own; the `kiosk_mode` block at the top of the dashboard only works once this HACS component is installed. See [Kiosk Mode](#kiosk-mode-hacs) below. Keep the panel user non-admin.
 7. **Dark mode:** panels installed with the install script (v1.3+) start Chromium with `--force-dark-mode`, so Home Assistant's default theme, and the room-panel theme, show dark on the panels only. On an older panel run `sed -i 's/--kiosk /--kiosk --force-dark-mode /' ~/kiosk.sh` and `sudo systemctl restart getty@tty1`.
