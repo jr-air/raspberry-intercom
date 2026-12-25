@@ -3,7 +3,7 @@
 #
 #   1. Open the Room panels dashboard > pencil (edit) > three dots >
 #      Raw configuration editor.
-#   2. Delete the old Master view if there is one (from "- title: Master" to
+#   2. Delete the old Main view if there is one (from "- title: Main" to
 #      the end of that view), then paste everything below the "views:" line
 #      of this file at the very end, keeping its indentation.
 #   3. Replace the entities marked CHANGE with yours, then Save.
@@ -11,45 +11,202 @@
 # After that you can edit it in the normal dashboard editor: it is a sections
 # view, so cards can be dragged, resized (Layout tab) and added without YAML.
 #
-# Needs input_boolean.intercom_dnd_master, script.intercom_answer,
-# input_text.intercom_status_200 and sensor.intercom_master_call from
-# home-assistant/packages/intercom.yaml.
+# Needs the helpers and scripts in home-assistant/packages/intercom.yaml,
+# the volume slider/mute from packages/intercom_master_volume.yaml and the
+# Reload panels script from packages/intercom_browser_mod.yaml.
 # =============================================================================
 views:
   # ---------------------------------------------------------------------------
-  # MASTER - 10.1" Touch Display 2 in landscape.
-  # Opened by the master panel at  https://<your-ha>/room-panels/master
+  # MAIN (master station) - 10.1" Touch Display 2 in landscape.
+  # Opened by the master panel at  https://<your-ha>/room-panels/main
   #
-  # A "sections" view, so you can rearrange and resize cards in the normal
-  # dashboard editor (pencil > drag cards, or the card's Layout tab).
-  # Three sections side by side: time + weather + door | intercom | rooms + house.
-  # Card sizes use grid_options: the section is 12 columns wide, one row is
-  # about 56 px. The master's browser also zooms the page to 150 % (installer
-  # setting KIOSK_SCALE), so everything is finger-sized on the 10.1" screen.
+  # A "sections" view: rearrange and resize cards in the normal dashboard
+  # editor. Three sections side by side: intercom | clock, weather, door |
+  # do not disturb, house, volume. Card sizes use grid_options (a section is
+  # 12 columns wide, one row is about 56 px); the master's browser zooms the
+  # page to 150 % (installer setting KIOSK_SCALE).
   # ---------------------------------------------------------------------------
-  - title: Master
-    path: master
+  - title: Main
+    path: main
     type: sections
-    max_columns: 3
     sections:
-
-      # ======== Section 1: time, weather, front door ======================
+      - type: grid
+        cards:
+          - type: tile
+            entity: input_boolean.intercom_dnd_master
+            name: Master do not disturb
+            icon: mdi:bell-off
+            color: red
+            grid_options:
+              columns: 12
+              rows: 1
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
+          - type: button
+            name: Room 01
+            icon: mdi:numeric-1-circle
+            show_state: false
+            grid_options:
+              columns: 6
+              rows: 2
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data:
+                extension: '201'
+                from_extension: '200'
+          - type: button
+            name: Room 02
+            icon: mdi:numeric-2-circle
+            show_state: false
+            grid_options:
+              columns: 6
+              rows: 2
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data:
+                extension: '202'
+                from_extension: '200'
+          - type: button
+            name: Room 03
+            icon: mdi:numeric-3-circle
+            show_state: false
+            grid_options:
+              columns: 6
+              rows: 2
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data:
+                extension: '203'
+                from_extension: '200'
+          - type: button
+            name: Room 04
+            icon: mdi:numeric-4-circle
+            show_state: false
+            grid_options:
+              columns: 6
+              rows: 2
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data:
+                extension: '204'
+                from_extension: '200'
+          - type: button
+            name: Room 05
+            icon: mdi:numeric-5-circle
+            show_state: false
+            grid_options:
+              columns: 6
+              rows: 2
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data:
+                extension: '205'
+                from_extension: '200'
+          - type: button
+            name: Gameroom
+            icon: mdi:controller
+            show_state: false
+            grid_options:
+              columns: 6
+              rows: 2
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data:
+                extension: '206'
+                from_extension: '200'
+          - type: button
+            name: Backyard
+            icon: mdi:pine-tree
+            show_state: false
+            grid_options:
+              columns: 6
+              rows: 2
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data:
+                extension: '207'
+                from_extension: '200'
+          - type: button
+            name: Front door
+            icon: mdi:door
+            show_state: false
+            grid_options:
+              columns: 6
+              rows: 2
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_call
+              data:
+                extension: '299'
+                from_extension: '200'
+          - type: button
+            name: Answer
+            icon: mdi:phone
+            show_state: false
+            grid_options:
+              columns: 4
+              rows: 2
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_answer
+              data:
+                from_extension: '200'
+          - type: button
+            name: Call all
+            icon: mdi:bullhorn
+            show_state: false
+            grid_options:
+              columns: 4
+              rows: 2
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_page_all
+              data:
+                from_extension: '200'
+              confirmation:
+                text: Talk to every room?
+          - type: button
+            name: Hang up
+            icon: mdi:phone-hangup
+            show_state: false
+            grid_options:
+              columns: 4
+              rows: 2
+            tap_action:
+              action: perform-action
+              perform_action: script.intercom_hangup
+              data:
+                from_extension: '200'
       - type: grid
         cards:
           - type: clock
             clock_size: large
-            time_format: "12"
+            time_format: '12'
             show_seconds: false
-            grid_options: { columns: 12, rows: 2 }
-          - type: date
-            date_size: medium
-            grid_options: { columns: 12, rows: 1 }
+            grid_options:
+              columns: 12
+              rows: 3
+            clock_style: digital
+            no_background: false
+            date_format: full
+            face_style: markers
           - type: weather-forecast
             entity: weather.forecast_home
             show_current: true
             show_forecast: true
             forecast_type: daily
-            grid_options: { columns: 12, rows: 4 }
+            grid_options:
+              columns: 12
+              rows: 4
           - type: picture-entity
             entity: camera.front_doorbell_2           # Ring: picture of the last recording
             camera_view: auto
@@ -58,144 +215,9 @@ views:
             tap_action:                               # tap: Ring live view
               action: more-info
               entity: camera.front_doorbell_live_view
-            grid_options: { columns: 12, rows: 4 }
-
-      # ======== Section 2: intercom =======================================
-      - type: grid
-        cards:
-          # Call status: what the master is doing right now.
-          - type: markdown
-            grid_options: { columns: 12, rows: 2 }
-            content: >-
-              {% set names = {'200': 'Master', '201': 'Room 01', '202': 'Room 02',
-                '203': 'Room 03', '204': 'Room 04', '205': 'Room 05',
-                '206': 'Gameroom', '207': 'Backyard', '299': 'Front door'} %}
-              {% set call = states('sensor.intercom_master_call') %}
-              {% set peer = states('sensor.intercom_master_peer') %}
-              {% set who = names.get(peer, peer) %}
-              {% set msg = states('input_text.intercom_status_200') %}
-              {% if call in ['Ring', 'Ringing'] %}
-              ## <ha-icon icon="mdi:phone-ring"></ha-icon> {{ who if peer not in ['none', '200'] else 'Someone' }} is calling - tap Answer
-              {% elif call == 'Up' %}
-              ## <ha-icon icon="mdi:phone-in-talk"></ha-icon> {{ msg.replace('Calling ', 'Talking to ').replace('...', '') if msg.startswith('Calling') else 'In call' ~ (' with ' ~ who if peer not in ['none', '200'] else '') }} - tap Hang up to end
-              {% elif msg %}
-              ## <ha-icon icon="mdi:phone-alert"></ha-icon> {{ msg }}
-              {% elif call in ['unknown', 'unavailable'] %}
-              ## <ha-icon icon="mdi:lan-disconnect"></ha-icon> Can't reach Asterisk
-              {% else %}
-              ### <ha-icon icon="mdi:phone"></ha-icon> Ready
-              {% endif %}
-          - type: tile
-            entity: input_boolean.intercom_dnd_master
-            name: Master do not disturb
-            icon: mdi:bell-off
-            color: red
-            grid_options: { columns: 12, rows: 1 }
-            tap_action: { action: toggle }
-            icon_tap_action: { action: toggle }
-          - type: button
-            name: Room 01
-            icon: mdi:numeric-1-circle
-            show_state: false
-            grid_options: { columns: 6, rows: 2 }
-            tap_action:
-              action: perform-action
-              perform_action: script.intercom_call
-              data: { extension: "201", from_extension: "200" }
-          - type: button
-            name: Room 02
-            icon: mdi:numeric-2-circle
-            show_state: false
-            grid_options: { columns: 6, rows: 2 }
-            tap_action:
-              action: perform-action
-              perform_action: script.intercom_call
-              data: { extension: "202", from_extension: "200" }
-          - type: button
-            name: Room 03
-            icon: mdi:numeric-3-circle
-            show_state: false
-            grid_options: { columns: 6, rows: 2 }
-            tap_action:
-              action: perform-action
-              perform_action: script.intercom_call
-              data: { extension: "203", from_extension: "200" }
-          - type: button
-            name: Room 04
-            icon: mdi:numeric-4-circle
-            show_state: false
-            grid_options: { columns: 6, rows: 2 }
-            tap_action:
-              action: perform-action
-              perform_action: script.intercom_call
-              data: { extension: "204", from_extension: "200" }
-          - type: button
-            name: Room 05
-            icon: mdi:numeric-5-circle
-            show_state: false
-            grid_options: { columns: 6, rows: 2 }
-            tap_action:
-              action: perform-action
-              perform_action: script.intercom_call
-              data: { extension: "205", from_extension: "200" }
-          - type: button
-            name: Gameroom
-            icon: mdi:controller
-            show_state: false
-            grid_options: { columns: 6, rows: 2 }
-            tap_action:
-              action: perform-action
-              perform_action: script.intercom_call
-              data: { extension: "206", from_extension: "200" }
-          - type: button
-            name: Backyard
-            icon: mdi:pine-tree
-            show_state: false
-            grid_options: { columns: 6, rows: 2 }
-            tap_action:
-              action: perform-action
-              perform_action: script.intercom_call
-              data: { extension: "207", from_extension: "200" }
-          - type: button
-            name: Front door
-            icon: mdi:door
-            show_state: false
-            grid_options: { columns: 6, rows: 2 }
-            tap_action:
-              action: perform-action
-              perform_action: script.intercom_call
-              data: { extension: "299", from_extension: "200" }
-          - type: button
-            name: Answer
-            icon: mdi:phone
-            show_state: false
-            grid_options: { columns: 4, rows: 2 }
-            tap_action:
-              action: perform-action
-              perform_action: script.intercom_answer
-              data: { from_extension: "200" }
-          - type: button
-            name: Call all
-            icon: mdi:bullhorn
-            show_state: false
-            grid_options: { columns: 4, rows: 2 }
-            tap_action:
-              action: perform-action
-              perform_action: script.intercom_page_all
-              data: { from_extension: "200" }
-              confirmation:
-                text: Talk to every room?
-          - type: button
-            name: Hang up
-            icon: mdi:phone-hangup
-            show_state: false
-            grid_options: { columns: 4, rows: 2 }
-            tap_action:
-              action: perform-action
-              perform_action: script.intercom_hangup
-              data: { from_extension: "200" }
-
-      # ======== Section 3: rooms (do not disturb) + house =================
+            grid_options:
+              columns: 12
+              rows: 4
       - type: grid
         cards:
           - type: heading
@@ -206,95 +228,143 @@ views:
             entity: input_boolean.intercom_dnd_room01
             name: Room 01
             icon: mdi:numeric-1-circle
-            grid_options: { columns: 6, rows: 1 }
-            tap_action: { action: toggle }
-            icon_tap_action: { action: toggle }
+            grid_options:
+              columns: 6
+              rows: 1
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
           - type: tile
             entity: input_boolean.intercom_dnd_room02
             name: Room 02
             icon: mdi:numeric-2-circle
-            grid_options: { columns: 6, rows: 1 }
-            tap_action: { action: toggle }
-            icon_tap_action: { action: toggle }
+            grid_options:
+              columns: 6
+              rows: 1
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
           - type: tile
             entity: input_boolean.intercom_dnd_room03
             name: Room 03
             icon: mdi:numeric-3-circle
-            grid_options: { columns: 6, rows: 1 }
-            tap_action: { action: toggle }
-            icon_tap_action: { action: toggle }
+            grid_options:
+              columns: 6
+              rows: 1
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
           - type: tile
             entity: input_boolean.intercom_dnd_room04
             name: Room 04
             icon: mdi:numeric-4-circle
-            grid_options: { columns: 6, rows: 1 }
-            tap_action: { action: toggle }
-            icon_tap_action: { action: toggle }
+            grid_options:
+              columns: 6
+              rows: 1
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
           - type: tile
             entity: input_boolean.intercom_dnd_room05
             name: Room 05
             icon: mdi:numeric-5-circle
-            grid_options: { columns: 6, rows: 1 }
-            tap_action: { action: toggle }
-            icon_tap_action: { action: toggle }
+            grid_options:
+              columns: 6
+              rows: 1
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
           - type: tile
             entity: input_boolean.intercom_dnd_gameroom
             name: Gameroom
             icon: mdi:controller
-            grid_options: { columns: 6, rows: 1 }
-            tap_action: { action: toggle }
-            icon_tap_action: { action: toggle }
+            grid_options:
+              columns: 6
+              rows: 1
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
           - type: tile
             entity: input_boolean.intercom_dnd_backyard
             name: Backyard
             icon: mdi:pine-tree
-            grid_options: { columns: 6, rows: 1 }
-            tap_action: { action: toggle }
-            icon_tap_action: { action: toggle }
+            grid_options:
+              columns: 6
+              rows: 1
+            tap_action:
+              action: toggle
+            icon_tap_action:
+              action: toggle
           - type: heading
             heading: House
             heading_style: subtitle
             icon: mdi:home
           - type: tile
-            entity: climate.house                  # CHANGE
+            grid_options:
+              columns: 6
+              rows: 1
+            entity: sensor.lumi_lumi_weather_temperature_2
             name: Thermostat
-            grid_options: { columns: 6, rows: 1 }
+            vertical: false
+            features_position: bottom
           - type: tile
-            entity: lock.front_door                # CHANGE (or delete)
+            grid_options:
+              columns: 6
+              rows: 1
+            entity: lock.yale_assure_2_lock_sl_key_free_keypad
             name: Front door lock
-            grid_options: { columns: 6, rows: 1 }
+            vertical: false
+            features_position: bottom
           - type: tile
-            entity: cover.garage_door              # CHANGE (or delete)
-            name: Garage
-            grid_options: { columns: 6, rows: 1 }
-          - type: button
-            name: All lights off
-            icon: mdi:lightbulb-group-off
-            show_state: false
-            grid_options: { columns: 6, rows: 1 }
+            grid_options:
+              columns: 6
+              rows: 1
+            entity: cover.garage_door_large_garage
+            name: Garage Door Large
+            vertical: false
+            features_position: bottom
+          - show_name: true
+            show_icon: true
+            type: button
+            entity: switch.garage_garage_door_power
+            name: Garage Door Power
+            show_state: true
+            color: state
+            grid_options:
+              columns: 6
+              rows: 1
             tap_action:
-              action: perform-action
-              perform_action: light.turn_off
-              target: { entity_id: all }
+              action: toggle
               confirmation:
-                text: Turn off every light in the house?
-          # Reload every panel's dashboard (packages/intercom_browser_mod.yaml)
+                text: Toggle garage door power?
+            hold_action:
+              action: more-info
+          - type: tile
+            entity: cover.garage_door_small_garage
           - type: button
             name: Reload panels
             icon: mdi:refresh
-            icon_height: 32px
             show_state: false
-            grid_options: { columns: 12, rows: 1 }
+            grid_options:
+              columns: 6
+              rows: 1
             tap_action:
               action: perform-action
               perform_action: script.intercom_refresh_panels
               confirmation:
                 text: Reload the dashboard on every panel?
-          # Master speaker volume (home-assistant/packages/intercom_master_volume.yaml)
           - type: tile
             entity: number.intercom_master_volume
             name: Speaker volume
-            grid_options: { columns: 9, rows: 2 }
+            grid_options:
+              columns: 9
+              rows: 2
             features_position: bottom
             features:
               - type: numeric-input
@@ -303,4 +373,8 @@ views:
             entity: switch.intercom_master_mute
             name: Mute
             vertical: true
-            grid_options: { columns: 3, rows: 2 }
+            grid_options:
+              columns: 3
+              rows: 2
+    max_columns: 3
+    cards: []

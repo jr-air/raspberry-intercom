@@ -17,17 +17,17 @@ A dashboard designed for the 7" portrait panels (720 × 1280), one view per room
 4. **This room:** lights with a brightness slider, fan, blinds, thermostat.
 5. **Music:** this room's Music Assistant player, plus two scene buttons.
 
-## Master view (10.1" landscape)
+## Main view (master station, 10.1" landscape)
 
 A **sections** view, so you can change it in the normal dashboard editor: drag
 cards, resize them on the card's **Layout** tab, or add new ones, without YAML.
 Three sections side by side:
 
-| Time, weather, door | Intercom | Rooms and house |
+| Intercom | Time, weather, door | Rooms and house |
 | --- | --- | --- |
-| Large clock and the date | A full-width **Master do not disturb** switch | A do-not-disturb switch for every room, two per row, so the master can see and clear them |
-| Daily weather forecast | A large button for each of the 7 rooms and the front door, two per row | Thermostat, front door lock and garage tiles, and **All lights off** (asks first) |
-| Front door camera (tap for live) | **Answer**, **Call all** (asks first) and **Hang up** | **Speaker volume** slider and **Mute** for the master's own speakers |
+| A full-width **Master do not disturb** switch | Large clock with the full date | A do-not-disturb switch for every room, two per row |
+| A large button for each room and the front door, two per row | Daily weather forecast | Temperature, front door lock, garage doors and garage door power (asks first) |
+| **Answer**, **Call all** (asks first) and **Hang up** | Ring doorbell: last recording, tap for live view | **Reload panels** (asks first), **Speaker volume** slider and **Mute** |
 
 Every switch is a full tile: tap anywhere on it to toggle. Sizes are set with
 `grid_options` (a section is 12 columns wide; one row is about 56 px).
@@ -41,12 +41,16 @@ smaller or bigger: edit the value, then `intercom-room-setup --update`.
 The master doesn't auto-answer by default, so it has an **Answer** button. Like the
 other call buttons, it only logs the action until the hub's Asterisk is set up.
 
-**To add or replace it:** open the Raw configuration editor, delete any old Master
-view (from `- title: Master` to the end of that view), and paste everything below
+**To add or replace it:** open the Raw configuration editor, delete any old Main
+view (from `- title: Main` to the end of that view), and paste everything below
 `views:` from `master-view.yaml` at the very end. Then update
 `packages/intercom.yaml` in `/config/packages/` (it adds `intercom_dnd_master` and
 `script.intercom_answer`), restart Home Assistant, and replace the entities marked
-`# CHANGE`. The master panel opens `https://<your-home-assistant>/room-panels/master`.
+`# CHANGE`. The master panel opens `https://<your-home-assistant>/room-panels/main`.
+
+The live call status card ("Calling Room 01...", "Room 01 is calling") isn't in this
+view; the Browser Mod call pop-ups do the same job. Its card is in git history
+(commit 41e514b) if you want it back.
 
 ### Master speaker volume
 
