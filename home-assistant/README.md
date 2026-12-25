@@ -41,8 +41,8 @@ The master doesn't auto-answer by default, so it has an **Answer** button. Like 
 other call buttons, it only logs the action until the hub's Asterisk is set up.
 
 **To add or replace it:** open the Raw configuration editor, delete any old Main
-view (from `- title: Main` to the end of that view), and paste everything below
-the Main view from `room-panels.yaml` (from `- title: Main` to the end of the file) at the very end. Then update
+view (from `- title: Main` to the end of that view), and paste the Main view from
+`room-panels.yaml` (from `- title: Main` to the end of the file) at the very end. Then update
 `packages/intercom.yaml` in `/config/packages/` (it adds `intercom_dnd_master` and
 `script.intercom_answer`), restart Home Assistant, and replace the entities marked
 `# CHANGE`. The master panel opens `https://<your-home-assistant>/room-panels/main`.
