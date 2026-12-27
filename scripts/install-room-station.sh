@@ -32,7 +32,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.18"
+SCRIPT_VERSION="2.19"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 ORIG_ARGS=("$@")   # kept for handing over to a newer checkout copy
 CONF="$HOME/.config/intercom-room.conf"
@@ -108,6 +108,7 @@ save_conf() {
     printf 'ANSWERMODE=%q\n'    "$ANSWERMODE"
     printf 'MIC_TYPE=%q\n'      "$MIC_TYPE"
     printf 'DSI_PORT=%q\n'      "$DSI_PORT"
+    if [[ -n ${DISPLAY_SIZE:-} ]]; then printf 'DISPLAY_SIZE=%q\n'  "$DISPLAY_SIZE"; fi
     printf 'DISPLAY_ROTATE=%q\n' "${DISPLAY_ROTATE:-0}"
     printf 'TOUCH_PARAMS=%q\n'  "${TOUCH_PARAMS:-auto}"
     printf 'KIOSK_SCALE=%q\n'   "${KIOSK_SCALE:-1}"
@@ -201,6 +202,12 @@ ask_hardware() {
   else
     MIC_TYPE=usb
   fi
+  if ! is_master; then
+    while :; do
+      DISPLAY_SIZE=$(ask "Touch Display 2 size: 7 or 5 (inches)" "${DISPLAY_SIZE:-7}")
+      [[ $DISPLAY_SIZE == 7 || $DISPLAY_SIZE == 5 ]] && break
+    done
+  fi
   while :; do
     DSI_PORT=$(ask "Display ribbon is in which Pi 5 port: 1 (DISP 1, default) or 0 (CAM/DISP 0)" "${DSI_PORT:-1}")
     [[ $DSI_PORT == 0 || $DSI_PORT == 1 ]] && break
@@ -284,6 +291,7 @@ print_summary() {
   echo "  Dashboard:       $DASHBOARD_URL"
   [[ -n ${MIC_TYPE:-} ]] && echo "  Mic:             $MIC_TYPE"
   [[ -n ${DSI_PORT:-} ]] && echo "  Display port:    DISP $DSI_PORT"
+  is_master || echo "  Display:         Touch Display 2, ${DISPLAY_SIZE:-7}\""
   echo "  Rotation:        ${DISPLAY_ROTATE:-0} degrees (touch: ${TOUCH_PARAMS:-auto})"
   echo "  Page zoom:       ${KIOSK_SCALE:-1}x"
   [[ -n ${PSU_5A:-} ]] && echo "  5A supply:       $PSU_5A$([[ ${PSU_5A:-} == yes ]] && echo ' (PSU_MAX_CURRENT=5000 will be set)')"
@@ -346,7 +354,7 @@ write_boot_config() {
     # own (non-slave) overlay from its EEPROM.
     sudo sed -i -E 's/^display_auto_detect=1/display_auto_detect=0/' "$BOOTCFG"
   else
-    display_overlay="vc4-kms-dsi-ili9881-7inch"       # Touch Display 2, 7"
+    display_overlay="vc4-kms-dsi-ili9881-${DISPLAY_SIZE:-7}inch"   # Touch Display 2, 7" or 5"
     audio_overlay="googlevoicehat-soundcard"
     [[ $MIC_TYPE == usb ]] && audio_overlay="max98357a"
   fi
@@ -1014,7 +1022,7 @@ show_status() {
   grep -nE '^[[:space:]]*#?[[:space:]]*dtoverlay=(vc4-kms-dsi-|googlevoicehat|max98357a|hifiberry)' "$BOOTCFG" 2>/dev/null | sed 's/^/  /' || echo "  none found"
   local want_disp want_audio
   if is_master; then want_disp=ili79600-10-1inch; want_audio="hifiberry-amp4pro,slave"
-  else want_disp=ili9881-7inch; want_audio=$([[ ${MIC_TYPE:-i2s} == usb ]] && echo max98357a || echo googlevoicehat-soundcard); fi
+  else want_disp=ili9881-${DISPLAY_SIZE:-7}inch; want_audio=$([[ ${MIC_TYPE:-i2s} == usb ]] && echo max98357a || echo googlevoicehat-soundcard); fi
   grep -q "^dtoverlay=vc4-kms-dsi-$want_disp" "$BOOTCFG" 2>/dev/null \
     && echo "  Display overlay: OK ($want_disp)" || echo "  Display overlay: ${c_yellow}expected $want_disp${c_off}"
   grep -q "^dtoverlay=$want_audio" "$BOOTCFG" 2>/dev/null \
