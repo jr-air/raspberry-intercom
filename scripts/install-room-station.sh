@@ -223,7 +223,8 @@ ask_rotation() {
   echo
   echo "${c_bold}Screen rotation${c_off}"
   echo "The 10.1\" display is portrait (1200x1920) out of the box; the master mounts it"
-  echo "landscape, so it needs 90 or 270. Rooms are portrait: 0 (or 180 if upside down)."
+  echo "landscape, so it needs 90 or 270. Rooms are portrait: 0 (or 180 if upside down),"
+  echo "except the 5\" landscape faceplate: 90 or 270."
   echo "If the picture comes out upside down, run: $INSTALL_PATH --rotate"
   while :; do
     DISPLAY_ROTATE=$(ask "Rotation in degrees (0, 90, 180, 270)" "$def")

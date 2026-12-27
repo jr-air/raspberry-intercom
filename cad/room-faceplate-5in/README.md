@@ -6,6 +6,9 @@ the 7"). It fits the same wall box (screws 167 mm apart, 108 × 146 mm opening) 
 uses the Amazon speaker (27 × 30 × 15 mm with ears 37 mm apart), the round INMP441
 mic mount and the MAX98357A amp.
 
+For the screen turned sideways (1280 × 720), see the
+[5" landscape faceplate](../room-faceplate-5in-landscape/README.md).
+
 **Bezel 155 × 203 mm** (the 7" is 155 × 248): the screen's glass sits 17.5 mm from
 the top, with the mic, speaker and amp in a strip below it. The Pi mounts on the
 screen's own standoffs, USB end up as on the 7"; the screen is that far down so the
