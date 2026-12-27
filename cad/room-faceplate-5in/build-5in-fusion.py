@@ -4,17 +4,21 @@ import adsk.core, adsk.fusion, math
 # 5" room bezel (Raspberry Pi Touch Display 2, 5", portrait) - Amazon speaker
 # Model: origin = wall-box centre, +Z out of the wall, back plate on the wall at Z 0.
 # Bezel 155 x 203, top at Y 95, bottom at Y -108.
-# Screen: STEP + (0, 8.83, 13.08)  -> glass front at Z 18, glass Y -60.4 .. 83.
+# Screen: STEP + (0, 3.33, 13.08)  -> glass front at Z 18, glass Y -65.9 .. 77.5.
+# The Pi mounts on the screen's own standoffs (USB end up, as on the 7"); the screen
+# sits 17.5 mm from the top so the Pi stays inside the wall-box opening (Y < 69).
 # ---------------------------------------------------------------------------
 TOP, BOT, HW = 95.0, -108.0, 77.5
 WALL = 2.5
-DY, DZ = 8.83, 13.08
+DY, DZ = 3.33, 13.08
 GLASS = (-45.73, -69.23 + DY, 45.73, 74.17 + DY)          # x1 y1 x2 y2
 WIN = (-32.25, DY - 56.4, 32.25, DY + 56.4)                # active area + ~1.2
-POSTS = [(53.0, 72.0), (-53.0, 72.0), (53.0, -50.0), (-53.0, -50.0)]
+POSTS = [(53.0, 66.5), (-53.0, 66.5), (53.0, -55.5), (-53.0, -55.5)]
 DISP_BOSSES = [(25.5, -49.38 + DY), (-25.5, -49.38 + DY), (25.5, 54.32 + DY), (-25.5, 54.32 + DY)]
-PI_X0, PI_Y0 = -36.0, -18.0                                 # Pi 5 (85 x 56) corner, long side along Y
-PI_HOLES = [(PI_X0 + 3.5 + dx, PI_Y0 + 3.5 + dy) for dx in (0, 49) for dy in (0, 58)]
+# Screen's Pi standoffs (Ø5, 8.5 mm long, STEP Z -2.48..-10.98): Pi 5 hole pattern 49 x 58
+PI_STANDOFFS = [(x, y + DY) for x in (-24.5, 24.5) for y in (-17.7, 40.3)]
+PI_X0, PI_Y0 = -28.0, -17.7 + DY - 3.5                       # Pi 5 (56 x 85), USB end up
+PI_ZTOP = -10.98 + DZ                                         # Pi board sits on the standoff ends
 SPK = (22.0, -86.0)                                         # Amazon speaker centre (off-centre: misses wall-box screw)
 MIC = (-55.0, -86.0)
 AMP_HOLES = [(48.53, -75.03), (61.23, -75.03)]
@@ -34,8 +38,15 @@ OP_CUT = adsk.fusion.FeatureOperations.CutFeatureOperation
 
 
 def run(_context: str):
-    doc = app.documents.add(adsk.core.DocumentTypes.FusionDesignDocumentType)
     d = adsk.fusion.Design.cast(app.activeProduct)
+    if app.activeDocument.name.startswith('Untitled') and any(b.name == 'Front Bezel' for b in d.rootComponent.bRepBodies) \
+            and not app.activeDocument.isSaved:
+        tl0 = d.timeline                      # rebuild our own unsaved 5" document in place
+        for i in range(tl0.count - 1, -1, -1):
+            tl0.item(i).entity.deleteMe()
+    else:
+        app.documents.add(adsk.core.DocumentTypes.FusionDesignDocumentType)
+        d = adsk.fusion.Design.cast(app.activeProduct)
     d.designType = adsk.fusion.DesignTypes.ParametricDesignType
     r = d.rootComponent
     planes = {}
@@ -285,8 +296,8 @@ def run(_context: str):
 
     # ===================== DISPLAY CARRIER (3 mm, Z 4.6 - 7.6) =============
     s = sketch(zplane(4.6), 'Carrier outline')
-    poly(s, [(-57.5, -54.0), (57.5, -54.0), (57.5, 76.0), (36.0, 76.0), (36.0, 69.0),
-             (-36.0, 69.0), (-36.0, 76.0), (-57.5, 76.0)])
+    poly(s, [(-57.5, -59.5), (57.5, -59.5), (57.5, 70.5), (36.0, 70.5), (36.0, 69.0),
+             (-36.0, 69.0), (-36.0, 70.5), (-57.5, 70.5)])
     car = ext(profs(s), 3, OP_NEW, 'Carrier plate').bodies.item(0)
     car.name = 'Display Carrier'
     s = sketch(zplane(4.6), 'Carrier screw holes (posts M3, screen M2.5)')
@@ -304,18 +315,11 @@ def run(_context: str):
     small = profs(s, lambda p: p.areaProperties().area * 100 <= 30)  # M2.5 heads, 1.5 mm deep
     ext(big, 2.0, OP_CUT, 'Carrier counterbores M3', car)
     ext(small, 1.5, OP_CUT, 'Carrier counterbores M2.5', car)
-    s = sketch(zplane(4.6), 'Carrier openings (display cable, power plug)')
-    rect(s, -13.0, 39.0, 13.0, 53.0)
-    rect(s, 21.0, 45.0, 29.5, 54.5)
+    s = sketch(zplane(4.6), 'Carrier openings (display cable, Pi standoffs)')
+    rect(s, -13.0, 33.5, 13.0, 47.5)
+    for x, y in PI_STANDOFFS:
+        circle(s, x, y, 7.0)
     ext(profs(s), 3, OP_CUT, 'Carrier openings', car)
-    s = sketch(zplane(4.6), 'Pi standoffs')
-    for x, y in PI_HOLES:
-        circle(s, x, y, 5.5)
-    ext(profs(s), -3, OP_JOIN, 'Pi standoffs', car)
-    s = sketch(zplane(1.6), 'Pi standoff pilots (M2.5 self-tapping)')
-    for x, y in PI_HOLES:
-        circle(s, x, y, 2.0)
-    ext(profs(s), 5.5, OP_CUT, 'Pi standoff pilots', car)
 
     # ===================== MIC RETAINER ====================================
     s = sketch(zplane(14.1), 'Round mic retainer')
@@ -335,8 +339,9 @@ def run(_context: str):
         return b
     ref('5in glass', GLASS[0], GLASS[1], 17.3, GLASS[2], GLASS[3], 18.0)
     ref('5in display body', -36.57, -63.37 + DY, 7.6, 36.48, 61.46 + DY, 17.3)
-    ref('5in power connector', 23.0, 38.76 + DY, 2.1, 26.0, 41.76 + DY, 7.6)
-    ref('Pi 5', PI_X0, PI_Y0, -15.4, PI_X0 + 56.0, PI_Y0 + 85.0, 1.6)
+    for i, (x, y) in enumerate(PI_STANDOFFS):
+        ref('5in Pi standoff %d' % (i + 1), x - 2.5, y - 2.5, PI_ZTOP, x + 2.5, y + 2.5, -2.48 + DZ)
+    ref('Pi 5', PI_X0, PI_Y0, PI_ZTOP - 17.0, PI_X0 + 56.0, PI_Y0 + 85.0, PI_ZTOP)
 
     tl = d.timeline
     bad = [(tl.item(i).name, tl.item(i).errorOrWarningMessage) for i in range(tl.count)
