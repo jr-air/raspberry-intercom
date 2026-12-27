@@ -19,6 +19,8 @@ DISP_BOSSES = [(25.5, -49.38 + DY), (-25.5, -49.38 + DY), (25.5, 54.32 + DY), (-
 PI_STANDOFFS = [(x, y + DY) for x in (-24.5, 24.5) for y in (-17.7, 40.3)]
 PI_X0, PI_Y0 = -28.0, -17.7 + DY - 3.5                       # Pi 5 (56 x 85), USB end up
 PI_ZTOP = -10.98 + DZ                                         # Pi board sits on the standoff ends
+PAN_Z = -2.48 + DZ          # flat rim of the screen's back pan (X +-35.98, Y -62.87..60.87 in the STEP)
+CAR_T = 4.0                 # carrier frame thickness (as the 7")
 SPK = (22.0, -86.0)                                         # Amazon speaker centre (off-centre: misses wall-box screw)
 MIC = (-55.0, -86.0)
 AMP_HOLES = [(48.53, -75.03), (61.23, -75.03)]
@@ -146,11 +148,11 @@ def run(_context: str):
     s = sketch(zplane(18), 'Carrier posts')
     for x, y in POSTS:
         rect(s, x - 3.5, y - 3.5, x + 3.5, y + 3.5)
-    ext(profs(s), -10.4, OP_JOIN, 'Carrier posts', bez)
-    s = sketch(zplane(7.6), 'Carrier post pilot holes (M3 self-tapping)')
+    ext(profs(s), -(18 - PAN_Z), OP_JOIN, 'Carrier posts', bez)
+    s = sketch(zplane(PAN_Z), 'Carrier post pilot holes (M3 self-tapping)')
     for x, y in POSTS:
         circle(s, x, y, 2.5)
-    ext(profs(s), 8, OP_CUT, 'Carrier post pilot holes', bez)
+    ext(profs(s), 7, OP_CUT, 'Carrier post pilot holes', bez)
     pl = yplane(BOT)
     s = sketch(pl, 'Bezel bottom retaining screw holes M3')
     for x in (-45.0, 45.0):
@@ -294,32 +296,26 @@ def run(_context: str):
     ei.participantBodies = [sh]
     r.features.extrudeFeatures.add(ei).name = 'Shelf zip-tie slots'
 
-    # ===================== DISPLAY CARRIER (3 mm, Z 4.6 - 7.6) =============
-    s = sketch(zplane(4.6), 'Carrier outline')
-    poly(s, [(-57.5, -59.5), (57.5, -59.5), (57.5, 70.5), (36.0, 70.5), (36.0, 69.0),
-             (-36.0, 69.0), (-36.0, 70.5), (-57.5, 70.5)])
-    car = ext(profs(s), 3, OP_NEW, 'Carrier plate').bodies.item(0)
+    # ===================== DISPLAY CARRIER =================================
+    # A U-shaped frame like the 7" carrier: it presses the screen's flat back-pan rim
+    # (2.2 mm down each side, 5 mm along the bottom) into the bezel and screws to
+    # the four bezel posts. The Pi, its standoffs and the screen's bosses sit in the
+    # opening, so nothing is between the screen and the Pi. No top bar: the Pi
+    # reaches the top of the screen.
+    cz = PAN_Z - CAR_T
+    s = sketch(zplane(cz), 'Carrier frame outline')
+    poly(s, [(-57.5, -62.0), (57.5, -62.0), (57.5, 70.5), (36.0, 70.5), (36.0, 69.5), (33.8, 69.5),
+             (33.8, -54.6), (-33.8, -54.6), (-33.8, 69.5), (-36.0, 69.5), (-36.0, 70.5), (-57.5, 70.5)])
+    car = ext(profs(s), CAR_T, OP_NEW, 'Carrier frame').bodies.item(0)
     car.name = 'Display Carrier'
-    s = sketch(zplane(4.6), 'Carrier screw holes (posts M3, screen M2.5)')
+    s = sketch(zplane(cz), 'Carrier screw holes (M3, to bezel posts)')
     for x, y in POSTS:
         circle(s, x, y, 3.4)
-    for x, y in DISP_BOSSES:
-        circle(s, x, y, 2.8)
-    ext(profs(s), 3, OP_CUT, 'Carrier screw holes', car)
-    s = sketch(zplane(4.6), 'Carrier counterbores')
+    ext(profs(s), CAR_T, OP_CUT, 'Carrier screw holes', car)
+    s = sketch(zplane(cz), 'Carrier counterbores')
     for x, y in POSTS:
         circle(s, x, y, 6.6)
-    for x, y in DISP_BOSSES:
-        circle(s, x, y, 5.0)
-    big = profs(s, lambda p: p.areaProperties().area * 100 > 30)   # M3 heads, 2 mm deep
-    small = profs(s, lambda p: p.areaProperties().area * 100 <= 30)  # M2.5 heads, 1.5 mm deep
-    ext(big, 2.0, OP_CUT, 'Carrier counterbores M3', car)
-    ext(small, 1.5, OP_CUT, 'Carrier counterbores M2.5', car)
-    s = sketch(zplane(4.6), 'Carrier openings (display cable, Pi standoffs)')
-    rect(s, -13.0, 33.5, 13.0, 47.5)
-    for x, y in PI_STANDOFFS:
-        circle(s, x, y, 7.0)
-    ext(profs(s), 3, OP_CUT, 'Carrier openings', car)
+    ext(profs(s), 2.5, OP_CUT, 'Carrier counterbores', car)
 
     # ===================== MIC RETAINER ====================================
     s = sketch(zplane(14.1), 'Round mic retainer')
@@ -338,7 +334,7 @@ def run(_context: str):
         b.isLightBulbOn = False
         return b
     ref('5in glass', GLASS[0], GLASS[1], 17.3, GLASS[2], GLASS[3], 18.0)
-    ref('5in display body', -36.57, -63.37 + DY, 7.6, 36.48, 61.46 + DY, 17.3)
+    ref('5in display body', -36.57, -63.37 + DY, PAN_Z, 36.48, 61.46 + DY, 17.3)
     for i, (x, y) in enumerate(PI_STANDOFFS):
         ref('5in Pi standoff %d' % (i + 1), x - 2.5, y - 2.5, PI_ZTOP, x + 2.5, y + 2.5, -2.48 + DZ)
     ref('Pi 5', PI_X0, PI_Y0, PI_ZTOP - 17.0, PI_X0 + 56.0, PI_Y0 + 85.0, PI_ZTOP)

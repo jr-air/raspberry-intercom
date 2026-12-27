@@ -16,12 +16,12 @@ centred speaker would need its opening in the back plate.
 Checked for collisions against Raspberry Pi's 5" display STEP model, the mic and amp
 STEP models, the Amazon speaker, a Pi 5 and the wall-box screw heads: the only
 contacts are the intended ones (glass in its frame, carrier on its posts and on the
-screen's bosses, mic board on its sound post, Pi on the screen's standoffs).
+screen's back-pan rim, mic board on its sound post, Pi on the screen's standoffs).
 
 | File | What it is | Print |
 | --- | --- | --- |
 | `room5in-front-bezel.stl` | Front bezel, 155 × 203 × 20 mm: glass locating frame, carrier posts, speaker frame with grille and ear posts, round mic cup with sound post, amp posts | Face-down on textured PEI |
-| `room5in-display-carrier.stl` | 3 mm plate that screws to the screen's four M2.5 bosses and to the bezel posts, with clearance holes for the screen's four Pi standoffs and a slot for the display cable | Flat |
+| `room5in-display-carrier.stl` | U-shaped frame, 115 × 132.5 × 4 mm, like the 7" carrier: it presses the screen into the bezel and screws to the four bezel posts. The Pi sits in its 67.6 mm wide opening | Flat |
 | `room5in-wall-back-plate.stl` | Back plate, 149.4 × 197.4 × 12 mm, screws to the wall box | Flat, wall side down |
 | `room5in-mic-retainer.stl` | Round mic clip, Ø16.3 × 2 mm (same as the 7") | Flat |
 | `room5in-electronics-shelf.stl` | Shelf for the buck converter with six zip-tie slots (same as the 7") | Flange flat on the bed |
@@ -33,9 +33,8 @@ screen's bosses, mic board on its sound post, Pi on the screen's standoffs).
 
 | Part | Held by |
 | --- | --- |
-| 5" display | Its glass sits in a locating frame on the back of the bezel. The display carrier screws to the screen's four M2.5 bosses (51 × 103.7 mm apart) with 4 × M2.5 × 4 mm screws, heads in 1.5 mm counterbores, and to four bezel posts with 4 × M3 × 8 self-tapping screws, heads in 2 mm counterbores. The bosses are only 3 mm deep, so don't use longer M2.5 screws. |
-| Pi 5 | Screwed to the screen's own four standoffs (8.5 mm, Pi hole pattern) with the screws that come with the display, USB end up, as on the 7". The standoffs pass through 7 mm holes in the carrier; the Pi sits 2.5 mm behind the carrier and reaches through the back plate's opening into the wall box. Screw the carrier to the screen first, then the Pi. |
-| Display cable | Runs through the 26 × 14 mm slot in the carrier to the Pi's DSI port. |
+| 5" display and Pi | The Pi is screwed to the screen's own four standoffs first (with the screws that come with the display, USB end up, as on the 7"), so screen and Pi go in as one unit. The glass sits in a locating frame on the back of the bezel, and the display carrier, a U-shaped frame like the 7" one, presses the screen's flat back-pan rim (2.2 mm down each side, 5 mm along the bottom) against the bezel. It's fixed with 4 × M3 × 8 self-tapping screws into the four bezel posts, heads in 2.5 mm counterbores. The carrier doesn't screw into the screen and nothing sits between the screen and the Pi: the Pi, its standoffs and the screen's bosses are all inside the carrier's opening. It has no top bar because the Pi reaches the top of the screen. |
+| Pi 5 | Sits 2.5 mm behind the screen's back, inside the carrier's opening, and reaches through the back plate's opening into the wall box (it ends 1.9 mm below the opening's top edge). |
 | Amazon speaker | In its frame behind the grille, ears screwed to two posts (M2.5 self-tapping into 2.0 mm pilots). Its back reaches through an opening in the back plate. |
 | Mic board | Same round cup, sound post and retainer as the 7" (header on the mic-chip side, wires soldered to the long pins). |
 | Amp | Two Ø5 mm posts right of the speaker, M2 × 5 self-tapping screws, terminal edge up. |
@@ -47,7 +46,6 @@ screen's bosses, mic board on its sound post, Pi on the screen's standoffs).
 | Item | Qty |
 | --- | --- |
 | M3 heat-set inserts | 6 (4 bezel bosses, 2 shelf bosses) |
-| M2.5 × 4 mm screws, carrier to screen bosses | 4 |
 | Pi to the screen's standoffs | the 4 screws supplied with the display |
 | M2.5 × 5–6 mm self-tapping screws, speaker ears | 2 |
 | M3 × 8 mm self-tapping screws, carrier to bezel posts | 4 |
