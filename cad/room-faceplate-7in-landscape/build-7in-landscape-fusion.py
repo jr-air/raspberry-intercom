@@ -39,12 +39,19 @@ PI_ZTOP = -9.94 + DZ                                        # standoff ends = Pi
 PI_ZBOT = -24.0                                             # Pi 5 + Amp4 Pro stack
 POSTS = [(70.0, 108.0), (-70.0, 108.0), (70.0, -24.5), (-70.0, -24.5)]
 SPK = (0.0, -48.5)                                          # AS09008PO centre
-SPK_W, SPK_H, SPK_D = 90.0, 50.0, 38.5
+# From PUI's STEP model: the rolled front lip is 90.0 x 50.5 and 2 mm tall, the flange
+# behind it is 1 mm (its edge bends back 0.2 mm more), so the frame is 3.0 mm from front to flange back; the cone surround
+# comes to 0.09 mm behind the lip; overall depth 37.9 mm; magnet Ø37.4; solder tabs on
+# one end reach 43.6 mm from the centre; the basket behind the flange is 82.5 x 42.5.
+SPK_W, SPK_H, SPK_D = 90.02, 50.52, 37.92
+SPK_FRONT = 16.5                                            # lip front: 1.5 mm from the bezel skin (2 mm foam gasket)
 BOX_T = 2.0                                                 # back box wall
-BOX_Z1 = 18.0 - SPK_D - 3.0 - BOX_T                         # back box outer floor (Z -25.5)
+BOX_STEP = SPK_FRONT - 3.3                                  # box rim seat: the flange back face plus its 0.2 mm edge bend (Z 13.2)
+BOX_RIM = (41.75, 21.75)                                    # rim opening half sizes (basket 41.25 x 21.25)
+BOX_IN = (-49.3, -25.55, 45.3, 25.55)                       # cavity, relative to SPK: 4 mm extra at the solder-tab end (-X)
+BOX_Z1 = SPK_FRONT - SPK_D - 3.0 - BOX_T                    # back box outer floor (Z -26.4)
 BOX_TOP = 17.9                                              # back box walls stop 0.1 short of the bezel skin
-BOX_STEP = 15.5                                             # flange seat: 1 mm gasket + ~1.5 mm flange above it
-BOX_EARS = [(52.0, -30.0), (-52.0, -30.0), (30.0, -80.0), (-30.0, -80.0)]
+BOX_EARS = [(52.0, -30.0), (-56.0, -30.0), (30.0, -80.0), (-30.0, -80.0)]
 EAR_Z = (11.9, 13.9)
 MIC = (86.0, -48.5)                                         # mic port, over the dongle body
 CH = (50.0, -48.5 - 9.75, 94.0, -48.5 + 9.75)               # dongle channel inside (x1 y1 x2 y2), open at x1
@@ -53,7 +60,7 @@ CLIP_POSTS = [(86.0, -63.0), (86.0, -34.0)]
 
 def grille_pts():
     pts = []
-    a, b, p = 37.0, 17.0, 3.6
+    a, b, p = 38.5, 18.0, 3.6
     j = 0
     y = -b
     while y <= b + 1e-6:
@@ -307,38 +314,41 @@ def run(_context: str):
 
     # ===================== SPEAKER BACK BOX ================================
     # Closed box behind the speaker so its back wave stays out of the wall cavity.
-    # The speaker's flange sits in the box's top pocket on a 1 mm foam gasket, and the
-    # box (screwed to four bezel posts) clamps the flange against the inside of the
-    # bezel face, sealing the front to the grille.
-    ox, oy = SPK_W / 2 + 0.3 + BOX_T, SPK_H / 2 + 0.3 + BOX_T
-    ix, iy = SPK_W / 2 + 0.3, SPK_H / 2 + 0.3
+    # The speaker's frame (front lip + flange) sits in the box's top pocket; the box,
+    # screwed to four bezel posts, presses the flange's back face and squeezes a 2 mm
+    # foam gasket on the front lip against the inside of the bezel face (to 1.5 mm),
+    # sealing the front to the grille and leaving the cone surround about 1.4 mm clear.
+    ix1, iy1, ix2, iy2 = sx + BOX_IN[0], sy + BOX_IN[1], sx + BOX_IN[2], sy + BOX_IN[3]
+    ox1, oy1, ox2, oy2 = ix1 - BOX_T, iy1 - BOX_T, ix2 + BOX_T, iy2 + BOX_T
+    lip = (SPK_W / 2 + 0.3, SPK_H / 2 + 0.3)
     s = sketch(zplane(BOX_Z1), 'Back box outline')
-    rect(s, sx - ox, sy - oy, sx + ox, sy + oy)
+    rect(s, ox1, oy1, ox2, oy2)
     bx = ext(profs(s), BOX_TOP - BOX_Z1, OP_NEW, 'Back box').bodies.item(0)
     bx.name = 'Speaker Back Box'
-    s = sketch(zplane(BOX_TOP), 'Back box flange pocket')
-    rect(s, sx - ix, sy - iy, sx + ix, sy + iy)
-    ext(profs(s), -(BOX_TOP - BOX_STEP), OP_CUT, 'Back box flange pocket', bx)
+    s = sketch(zplane(BOX_TOP), 'Back box frame pocket (lip + flange)')
+    rect(s, sx - lip[0], sy - lip[1], sx + lip[0], sy + lip[1])
+    ext(profs(s), -(BOX_TOP - BOX_STEP), OP_CUT, 'Back box frame pocket', bx)
     s = sketch(zplane(BOX_STEP), 'Back box rim opening')
-    rect(s, sx - 43.0, sy - 23.0, sx + 43.0, sy + 23.0)
+    rect(s, sx - BOX_RIM[0], sy - BOX_RIM[1], sx + BOX_RIM[0], sy + BOX_RIM[1])
     ext(profs(s), -(BOX_STEP - (BOX_Z1 + BOX_T)), OP_CUT, 'Back box rim opening', bx)
     s = sketch(zplane(BOX_STEP - BOX_T), 'Back box cavity')
-    rect(s, sx - ix, sy - iy, sx + ix, sy + iy)
+    rect(s, ix1, iy1, ix2, iy2)
     ext(profs(s), -(BOX_STEP - BOX_T - (BOX_Z1 + BOX_T)), OP_CUT, 'Back box cavity', bx)
     s = sketch(zplane(EAR_Z[0]), 'Back box ears')
     for x, y in BOX_EARS:
         if abs(y - sy) < 30:           # side ears
-            x0 = sx + (ox - 0.3) * (1 if x > 0 else -1)
-            rect(s, min(x0, x + 4 * (1 if x > 0 else -1)), y - 4, max(x0, x + 4 * (1 if x > 0 else -1)), y + 4)
+            x0 = (ox2 - 0.3) if x > 0 else (ox1 + 0.3)
+            x1 = x + (4 if x > 0 else -4)
+            rect(s, min(x0, x1), y - 4, max(x0, x1), y + 4)
         else:                          # bottom ears
-            rect(s, x - 4, y - 4, x + 4, sy - oy + 0.3)
+            rect(s, x - 4, y - 4, x + 4, oy1 + 0.3)
     ext(profs(s), EAR_Z[1] - EAR_Z[0], OP_JOIN, 'Back box ears', bx)
     s = sketch(zplane(EAR_Z[0]), 'Back box ear holes M3')
     for x, y in BOX_EARS:
         circle(s, x, y, 3.4)
     ext(profs(s), EAR_Z[1] - EAR_Z[0], OP_CUT, 'Back box ear holes', bx)
-    s = sketch(zplane(BOX_Z1), 'Back box wire hole')
-    circle(s, sx + 38.0, sy, 4.0)
+    s = sketch(zplane(BOX_Z1), 'Back box wire hole (by the solder tabs)')
+    circle(s, sx - 45.0, sy, 4.0)
     ext(profs(s), BOX_T, OP_CUT, 'Back box wire hole', bx)
 
     # ===================== MIC DONGLE CLIP =================================
@@ -369,8 +379,9 @@ def run(_context: str):
     for i, (x, y) in enumerate(PI_STANDOFFS):
         ref('7in Pi standoff %d' % (i + 1), x - 2.5, y - 2.5, PI_ZTOP, x + 2.5, y + 2.5, -1.44 + DZ)
     ref('Pi 5 + Amp4 Pro', PI_BOX[0], PI_BOX[1], PI_ZBOT, PI_BOX[2], PI_BOX[3], PI_ZTOP)
-    ref('AS09008PO speaker flange', sx - SPK_W / 2, sy - SPK_H / 2, 16.5, sx + SPK_W / 2, sy + SPK_H / 2, 17.0)
-    ref('AS09008PO speaker body', sx - 38.0, sy - 18.0, 18.0 - SPK_D, sx + 38.0, sy + 18.0, 16.5)
+    ref('AS09008PO speaker frame', sx - SPK_W / 2, sy - SPK_H / 2, BOX_STEP, sx + SPK_W / 2, sy + SPK_H / 2, SPK_FRONT)
+    ref('AS09008PO speaker basket + magnet', sx - 41.25, sy - 21.25, SPK_FRONT - SPK_D, sx + 41.25, sy + 21.25, BOX_STEP)
+    ref('AS09008PO solder tabs', sx - 43.7, sy - 11.0, SPK_FRONT - 3.01 - 18.2, sx - 39.5, sy + 11.0, SPK_FRONT - 3.01 - 15.7)
     ref('USB mic dongle', 80.0, my - 9.15, 11.0, 92.0, my + 9.15, 18.0)
     ref('USB extension end', 52.0, my - 7.5, 10.0, 80.0, my + 7.5, 18.0)
 
