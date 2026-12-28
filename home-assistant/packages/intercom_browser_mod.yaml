@@ -6,6 +6,9 @@
 #                                    when the Ring doorbell is pressed
 #   Call pop-ups                     "Room 01 is calling" (Answer / Hang up) or
 #                                    "Talking to Room 01" (Hang up) while a panel is in a call
+#   script.intercom_announce         speak a message on the panels (text-to-speech through
+#                                    each panel's Browser Mod media player)
+#   Hourly time announcement         "It's 3 PM" on the hour, 8 AM to 9 PM
 #
 # The panel list is in the script below (browser ID = the panel's hostname).
 # Change it there if your hostnames differ; the automations reuse it.
@@ -42,6 +45,64 @@ script:
       - action: browser_mod.refresh
         data:
           browser_id: "{{ panels | map(attribute='browser') | list }}"
+
+  # ---- Announcements: speak a message on the panels -------------------------
+  # Text-to-speech played by each panel's browser, through its Browser Mod media
+  # player (media_player.intercom_room01 etc., from the panel's hostname). Skips
+  # panels in do-not-disturb (unless ignore_dnd) and panels in a call.
+  # Use from any automation:
+  #   - action: script.intercom_announce
+  #     data:
+  #       message: "Dinner is ready"
+  #       extensions: ["206", "207"]     # optional, default every panel
+  intercom_announce:
+    alias: Intercom - announce on the panels
+    icon: mdi:bullhorn
+    mode: queued
+    fields:
+      message:
+        description: What to say
+        required: true
+        example: Dinner is ready
+        selector:
+          text:
+      extensions:
+        description: Panels to speak on, by extension (leave empty for every panel)
+        example: '["201", "206"]'
+        selector:
+          object:
+      ignore_dnd:
+        description: Speak on panels in do-not-disturb too
+        default: false
+        selector:
+          boolean:
+    variables:
+      tts_engine: tts.google_translate_en_com     # CHANGE to your text-to-speech entity
+      panels: *panels
+      wanted: "{{ (extensions | default([], true)) | map('string') | list }}"
+      players: >-
+        {% set calls = states('sensor.intercom_calls') %}
+        {% set ns = namespace(m=[]) %}
+        {% for p in panels %}
+          {% set in_call = calls is search('(^|;)' ~ p.ext ~ '[|]') %}
+          {% set chosen = not wanted or (p.ext | string) in wanted %}
+          {% set quiet = is_state(p.dnd, 'on') and not (ignore_dnd | default(false)) %}
+          {% set mp = 'media_player.' ~ (p.browser | replace('-', '_')) %}
+          {% if chosen and not quiet and not in_call and states(mp) not in ['unavailable', 'unknown'] %}
+            {% set ns.m = ns.m + [mp] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.m }}
+    sequence:
+      - condition: template
+        value_template: "{{ players | count > 0 }}"
+      - action: tts.speak
+        target:
+          entity_id: "{{ tts_engine }}"
+        data:
+          media_player_entity_id: "{{ players }}"
+          message: "{{ message }}"
+          cache: true
 
 automation:
   # ---- Doorbell: show the front door camera on the panels ------------------
@@ -186,3 +247,20 @@ automation:
                                 perform_action: script.intercom_hangup
                                 data:
                                   from_extension: "{{ ext }}"
+
+  # ---- Hourly time announcement ---------------------------------------------
+  # Change the hours or turn the automation off under Settings > Automations.
+  - id: intercom_hourly_time
+    alias: Intercom - announce the time every hour
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: 0
+    conditions:
+      - condition: time
+        after: "07:59:00"
+        before: "21:01:00"
+    actions:
+      - action: script.intercom_announce
+        data:
+          message: "It's {{ now().strftime('%-I %p') }}"

@@ -98,6 +98,22 @@ do-not-disturb switch. It adds:
   a **Hang up** button; a panel that rings (auto-answer off) shows **Room 01 is
   calling** with **Answer** and **Hang up**. The pop-up closes when the call ends.
   It uses `sensor.intercom_calls`, added to `packages/intercom.yaml`.
+- **Announcements:** `script.intercom_announce` speaks a message on the panels
+  with text-to-speech, played by each panel's browser through its Browser Mod
+  media player (`media_player.intercom_room01` and so on). It skips panels in
+  do-not-disturb (unless `ignore_dnd: true`) and panels in a call, and takes an
+  optional list of extensions. Set `tts_engine` in the script to your
+  text-to-speech entity (Settings → Voice assistants, or Developer tools → States,
+  filter `tts.`). Use it from any automation:
+
+  ```yaml
+  - action: script.intercom_announce
+    data:
+      message: Dinner is ready
+      extensions: ["201", "206"]     # optional; leave out for every panel
+  ```
+- **Hourly time:** an automation announces "It's 3 PM" on the hour from 8 AM to
+  9 PM. Change the hours in it, or turn it off under Settings → Automations.
 
 Copy both packages to `/config/packages/`, check the configuration and restart.
 
