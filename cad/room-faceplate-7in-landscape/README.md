@@ -1,0 +1,57 @@
+# Room faceplate, 7" landscape, AS09008PO speaker + Amp4 Pro
+
+A landscape version of the [7" room faceplate](../room-faceplate/README.md), built
+around the Amp4 Pro set-up:
+
+- **Screen:** Raspberry Pi Touch Display 2, 7", turned sideways (1280 × 720).
+- **Speaker:** PUI Audio AS09008PO-11-R (90 × 50 × 38.5 mm, 8 Ω, 5 W rated / 8 W max) in a closed printed back box.
+- **Amp:** a HiFiBerry Amp4 Pro on the Pi, run off the 22 V rail. It also powers the Pi, so there is no buck converter and no electronics shelf.
+- **Mic:** a USB mini mic dongle (Adafruit 3367 or SparkFun COM-18488) behind a mic port.
+
+It is sized for the real wall opening: an open metal mount 123 × 158 mm (assumed
+centred between the two wall screws, 167 mm apart), with about 90 mm to the drywall
+on the far side. The Pi sits in the top of the opening and the speaker in the bottom,
+under the screen.
+
+**Bezel 202 × 207 × 20 mm** (the portrait 7" is 155 × 248). The glass is 12 mm
+from the top, as on the portrait 7". The 75 mm strip under the screen has the
+speaker grille in the middle and the mic port on the right.
+
+Checked for collisions against Raspberry Pi's 7" display STEP model (including its
+sheet-metal back pan and Pi standoffs), a Pi 5 + Amp4 Pro stack, the speaker, the mic
+dongle, the wall screw heads and the wall around the opening. The only contacts are
+the intended ones: glass in its frame, carrier on its posts and on the screen's four
+mounting tabs, back box against the speaker flange and on its posts, and the dongle
+under its clip. Nothing goes more than 25.5 mm into the wall (the back box). The Pi
+stack is about 24 mm deep and clears the back plate by 7 mm.
+
+| File | What it is | Print |
+| --- | --- | --- |
+| `room7in-landscape-front-bezel.stl` | Front bezel, 202 × 207 × 20 mm: glass locating frame, carrier posts, speaker grille (172 × Ø2.4 holes over the cone), back-box posts, mic port, dongle channel and clip posts | Face-down on textured PEI |
+| `room7in-landscape-display-carrier.stl` | Frame, 156 × 140 × 4 mm. It presses the screen's four mounting tabs into the bezel and screws to the four bezel posts. The Pi, its standoffs and the display cable sit in its 128 × 62 mm opening | Flat |
+| `room7in-landscape-wall-back-plate.stl` | Back plate, 196 × 202 × 12 mm, screws to the wall mount. A 112 × 154 mm cut-out passes the Pi stack and the back box | Flat, wall side down |
+| `room7in-landscape-speaker-back-box.stl` | Closed box, 94.6 × 54.6 × 43.4 mm, with four screw ears. Its top pocket holds the speaker flange | Floor on the bed, supports under the four ears |
+| `room7in-landscape-mic-dongle-clip.stl` | 8 × 36 × 2 mm bar that holds the dongle against the mic port | Flat |
+| `room7in-landscape-faceplate-assembly.step` | All printed parts in place | — |
+| `room7in-landscape-faceplate.f3d` | Editable Autodesk Fusion design. Reference bodies for the screen, its tabs and standoffs, the Pi stack, speaker and dongle are hidden | — |
+| `build-7in-landscape-fusion.py` | The Fusion script that builds the design from scratch (all dimensions at the top) | — |
+
+## How each part is held
+
+| Part | Held by |
+| --- | --- |
+| 7" display, Pi and Amp4 Pro | Screw the Pi to the screen's four standoffs first, with the USB/Ethernet ports facing the screen's bottom edge as Raspberry Pi's instructions say, then fit the Amp4 Pro on the Pi. The glass sits in a locating frame: the bezel's left wall locates the left edge and a 2 mm frame does the other three sides. The carrier presses the screen's four mounting tabs and is fixed with 4 × M3 × 8 self-tapping screws into the four bezel posts, heads in counterbores. |
+| AS09008PO speaker | Put a 1 mm closed-cell foam strip on the front of the speaker's flange, set the speaker face-down over the grille, then fit the back box over it. The box's top pocket captures the flange and clamps it against the bezel face, which seals the speaker to the grille. 4 × M3 × 5 self-tapping screws go through the box's ears into four bezel posts. Lead the speaker wires out through the Ø4 hole in the box floor and seal it with hot glue. |
+| USB mic dongle | Plug the dongle into a short USB-A extension. Lay it face-down in its channel with the dongle body at the closed (right) end, over the mic port, and the extension running towards the middle. Screw the clip across it with 2 × M2 × 5 self-tapping screws. Route the extension through the back plate cut-out to the Pi's USB port. |
+| Front bezel | 4 × M3 screws into heat-set inserts in the back plate's bosses (top and bottom, 80 mm apart), as on the other room bezels. |
+
+## Assumptions to check
+
+- **Speaker flange:** the speaker's mechanical drawing wasn't available, so the box clamps the 90 × 50 mm frame by its outer 2 mm. That doesn't depend on the mounting-hole positions or the magnet size. If the real flange is thicker than about 1.5 mm, use thinner foam.
+- **Mic dongle:** the dongle is assumed to pick up sound through its flat face. If yours has its sound hole on the end, tell me and the channel can be turned.
+- **Wall opening:** the opening is assumed to be centred between the two wall screws. If a room's opening is offset or smaller, the Pi has 9 mm to spare at the top and the back box 3 mm at the bottom.
+
+## Software
+
+- Install with `DISPLAY_SIZE` 7, rotation **90**. If the picture is upside down, run `--rotate` and choose **270**. The installer sets the matching touch rotation.
+- Audio is set up like the master's: `dtoverlay=hifiberry-amp4pro,slave`, HDMI audio off, a USB mic, and the Amp4 Pro's digital volume capped so that 100% stays safe for the speaker. At 22 V the Amp4 Pro can far exceed the speaker's 8 W maximum. The installer only offers this for the master so far, so it needs a room option for "Amp4 Pro + USB mic" before the first build.
