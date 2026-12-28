@@ -35,7 +35,9 @@ stack is about 24 mm deep and clears the back plate by 7 mm.
 | `room7in-landscape-mic-dongle-clip.stl` | 8 × 36 × 2 mm bar that holds the dongle against the mic port | Flat |
 | `room7in-landscape-faceplate-assembly.step` | All printed parts in place | — |
 | `room7in-landscape-faceplate.f3d` | Editable Autodesk Fusion design. Reference bodies for the screen, its tabs and standoffs, the Pi stack, speaker and dongle are hidden | — |
-| `build-7in-landscape-fusion.py` | The Fusion script that builds the design from scratch (all dimensions at the top) | — |
+| `build-7in-landscape-fusion.py` | The Fusion script that builds the design from scratch (all dimensions at the top). Set `BACK_BOX = False` at the top for the no-box version | — |
+| `room7in-landscape-front-bezel-nobox.stl` | **No-box version** of the front bezel: the same, but the back-box posts are replaced by four short posts that take the speaker's own mounting slots. Print it instead of the bezel and back box above | Face-down on textured PEI |
+| `room7in-landscape-faceplate-nobox.f3d` | Editable Fusion design of the no-box version | — |
 
 ## How each part is held
 
@@ -43,6 +45,7 @@ stack is about 24 mm deep and clears the back plate by 7 mm.
 | --- | --- |
 | 7" display, Pi and Amp4 Pro | Screw the Pi to the screen's four standoffs first, with the USB/Ethernet ports facing the screen's bottom edge as Raspberry Pi's instructions say, then fit the Amp4 Pro on the Pi. The glass sits in a locating frame: the bezel's left wall locates the left edge and a 2 mm frame does the other three sides. The carrier presses the screen's four mounting tabs and is fixed with 4 × M3 × 8 self-tapping screws into the four bezel posts, heads in counterbores. |
 | AS09008PO speaker | Solder the wires on first. Stick a 2 mm closed-cell foam strip (about 2 mm wide) round the speaker's front lip, then set the speaker face-down over the grille with its solder tabs to the left (towards the screen's left edge). Fit the back box over it: its top pocket captures the speaker's frame and presses the flange's back face, squeezing the foam to 1.5 mm. That seals the speaker to the grille and leaves the cone's surround about 1.5 mm clear of the bezel face. 4 × M3 × 5 self-tapping screws go through the box's ears into four bezel posts. Lead the wires out through the Ø4 hole in the box floor, next to the solder tabs, and seal it with hot glue. |
+| AS09008PO speaker, no-box version | Solder the wires on, stick the same 2 mm foam strip round the front lip, and set the speaker face-down over the grille. Four Ø6.5 posts in the frame's corners (between the cone and the lip) sit on the flange's front face and set the same 1.5 mm gasket gap. Fix it with 4 × M3 × 5 self-tapping screws through the speaker's slots from behind, with small washers since the slots are 4.5 mm wide. The back of the speaker is open to the wall cavity, so calls will be heard more clearly in the room on the other side of the wall. A loose wad of acoustic foam or mineral wool behind the speaker cuts most of that. |
 | USB mic dongle | Plug the dongle into a short USB-A extension. Lay it face-down in its channel with the dongle body at the closed (right) end, over the mic port, and the extension running towards the middle. Screw the clip across it with 2 × M2 × 5 self-tapping screws. Route the extension through the back plate cut-out to the Pi's USB port. |
 | Front bezel | 4 × M3 screws into heat-set inserts in the back plate's bosses (top and bottom, 80 mm apart), as on the other room bezels. |
 

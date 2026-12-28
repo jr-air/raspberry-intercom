@@ -14,6 +14,7 @@ import adsk.core, adsk.fusion, math
 # i.e. pointing right (+X) here, and sits in the top of the wall opening; the speaker
 # and its back box sit in the bottom of the opening, under the screen.
 # ---------------------------------------------------------------------------
+BACK_BOX = True                               # False: no back box; the speaker screws to four posts through its own slots
 LCD_Y = 42.0                                  # screen centre
 DZ = 12.98
 GLASS = (-97.6, LCD_Y - 60.12, 91.73, LCD_Y + 60.12)        # x1 y1 x2 y2 (189.33 x 120.24)
@@ -53,6 +54,8 @@ BOX_Z1 = SPK_FRONT - SPK_D - 3.0 - BOX_T                    # back box outer flo
 BOX_TOP = 17.9                                              # back box walls stop 0.1 short of the bezel skin
 BOX_EARS = [(52.0, -30.0), (-56.0, -30.0), (30.0, -80.0), (-30.0, -80.0)]
 EAR_Z = (11.9, 13.9)
+SPK_SLOTS = [(dx, dy) for dx in (-37.5, 37.5) for dy in (-20.0, 20.0)]   # the frame's 4.5 mm mounting slots
+SPK_FLANGE_FRONT = SPK_FRONT - 2.5                          # front face of the 0.5 mm flange, inside the lip (Z 14.0)
 MIC = (86.0, -48.5)                                         # mic port, over the dongle body
 CH = (50.0, -48.5 - 9.75, 94.0, -48.5 + 9.75)               # dongle channel inside (x1 y1 x2 y2), open at x1
 CLIP_POSTS = [(86.0, -63.0), (86.0, -34.0)]
@@ -211,14 +214,27 @@ def run(_context: str):
     for dx, dy in grille_pts():
         circle(s, sx + dx, sy + dy, 2.4)
     ext(profs(s), 3.5, OP_CUT, 'Speaker grille', bez)
-    s = sketch(zplane(18), 'Back box posts')
-    for x, y in BOX_EARS:
-        circle(s, x, y, 7.0)
-    ext(profs(s), -(18 - EAR_Z[1]), OP_JOIN, 'Back box posts', bez)
-    s = sketch(zplane(EAR_Z[1]), 'Back box post pilots (M3 self-tapping)')
-    for x, y in BOX_EARS:
-        circle(s, x, y, 2.5)
-    ext(profs(s), 3.6, OP_CUT, 'Back box post pilots', bez)
+    if BACK_BOX:
+        s = sketch(zplane(18), 'Back box posts')
+        for x, y in BOX_EARS:
+            circle(s, x, y, 7.0)
+        ext(profs(s), -(18 - EAR_Z[1]), OP_JOIN, 'Back box posts', bez)
+        s = sketch(zplane(EAR_Z[1]), 'Back box post pilots (M3 self-tapping)')
+        for x, y in BOX_EARS:
+            circle(s, x, y, 2.5)
+        ext(profs(s), 3.6, OP_CUT, 'Back box post pilots', bez)
+    else:
+        # no back box: four short posts in the frame's corners, between the cone and the
+        # lip, take M3 screws through the speaker's own slots; they set the same 1.5 mm
+        # gasket gap
+        s = sketch(zplane(18), 'Speaker slot posts')
+        for dx, dy in SPK_SLOTS:
+            circle(s, sx + dx, sy + dy, 6.5)       # covers the 5.9 x 4.5 slot, clear of the lip gasket
+        ext(profs(s), -(18 - SPK_FLANGE_FRONT), OP_JOIN, 'Speaker slot posts', bez)
+        s = sketch(zplane(SPK_FLANGE_FRONT), 'Speaker slot post pilots (M3 self-tapping)')
+        for dx, dy in SPK_SLOTS:
+            circle(s, sx + dx, sy + dy, 2.5)
+        ext(profs(s), 18 - SPK_FLANGE_FRONT + 1.0, OP_CUT, 'Speaker slot post pilots', bez)
     # USB mic dongle: port, a channel it lies in (face to the port, plug end and
     # extension cable towards the middle), and two posts for its clip
     mx, my = MIC
@@ -313,43 +329,44 @@ def run(_context: str):
     ext(profs(s), 2.5, OP_CUT, 'Carrier counterbores', car)
 
     # ===================== SPEAKER BACK BOX ================================
-    # Closed box behind the speaker so its back wave stays out of the wall cavity.
-    # The speaker's frame (front lip + flange) sits in the box's top pocket; the box,
-    # screwed to four bezel posts, presses the flange's back face and squeezes a 2 mm
-    # foam gasket on the front lip against the inside of the bezel face (to 1.5 mm),
-    # sealing the front to the grille and leaving the cone surround about 1.4 mm clear.
-    ix1, iy1, ix2, iy2 = sx + BOX_IN[0], sy + BOX_IN[1], sx + BOX_IN[2], sy + BOX_IN[3]
-    ox1, oy1, ox2, oy2 = ix1 - BOX_T, iy1 - BOX_T, ix2 + BOX_T, iy2 + BOX_T
-    lip = (SPK_W / 2 + 0.3, SPK_H / 2 + 0.3)
-    s = sketch(zplane(BOX_Z1), 'Back box outline')
-    rect(s, ox1, oy1, ox2, oy2)
-    bx = ext(profs(s), BOX_TOP - BOX_Z1, OP_NEW, 'Back box').bodies.item(0)
-    bx.name = 'Speaker Back Box'
-    s = sketch(zplane(BOX_TOP), 'Back box frame pocket (lip + flange)')
-    rect(s, sx - lip[0], sy - lip[1], sx + lip[0], sy + lip[1])
-    ext(profs(s), -(BOX_TOP - BOX_STEP), OP_CUT, 'Back box frame pocket', bx)
-    s = sketch(zplane(BOX_STEP), 'Back box rim opening')
-    rect(s, sx - BOX_RIM[0], sy - BOX_RIM[1], sx + BOX_RIM[0], sy + BOX_RIM[1])
-    ext(profs(s), -(BOX_STEP - (BOX_Z1 + BOX_T)), OP_CUT, 'Back box rim opening', bx)
-    s = sketch(zplane(BOX_STEP - BOX_T), 'Back box cavity')
-    rect(s, ix1, iy1, ix2, iy2)
-    ext(profs(s), -(BOX_STEP - BOX_T - (BOX_Z1 + BOX_T)), OP_CUT, 'Back box cavity', bx)
-    s = sketch(zplane(EAR_Z[0]), 'Back box ears')
-    for x, y in BOX_EARS:
-        if abs(y - sy) < 30:           # side ears
-            x0 = (ox2 - 0.3) if x > 0 else (ox1 + 0.3)
-            x1 = x + (4 if x > 0 else -4)
-            rect(s, min(x0, x1), y - 4, max(x0, x1), y + 4)
-        else:                          # bottom ears
-            rect(s, x - 4, y - 4, x + 4, oy1 + 0.3)
-    ext(profs(s), EAR_Z[1] - EAR_Z[0], OP_JOIN, 'Back box ears', bx)
-    s = sketch(zplane(EAR_Z[0]), 'Back box ear holes M3')
-    for x, y in BOX_EARS:
-        circle(s, x, y, 3.4)
-    ext(profs(s), EAR_Z[1] - EAR_Z[0], OP_CUT, 'Back box ear holes', bx)
-    s = sketch(zplane(BOX_Z1), 'Back box wire hole (by the solder tabs)')
-    circle(s, sx - 45.0, sy, 4.0)
-    ext(profs(s), BOX_T, OP_CUT, 'Back box wire hole', bx)
+    if BACK_BOX:
+        # Closed box behind the speaker so its back wave stays out of the wall cavity.
+        # The speaker's frame (front lip + flange) sits in the box's top pocket; the box,
+        # screwed to four bezel posts, presses the flange's back face and squeezes a 2 mm
+        # foam gasket on the front lip against the inside of the bezel face (to 1.5 mm),
+        # sealing the front to the grille and leaving the cone surround about 1.4 mm clear.
+        ix1, iy1, ix2, iy2 = sx + BOX_IN[0], sy + BOX_IN[1], sx + BOX_IN[2], sy + BOX_IN[3]
+        ox1, oy1, ox2, oy2 = ix1 - BOX_T, iy1 - BOX_T, ix2 + BOX_T, iy2 + BOX_T
+        lip = (SPK_W / 2 + 0.3, SPK_H / 2 + 0.3)
+        s = sketch(zplane(BOX_Z1), 'Back box outline')
+        rect(s, ox1, oy1, ox2, oy2)
+        bx = ext(profs(s), BOX_TOP - BOX_Z1, OP_NEW, 'Back box').bodies.item(0)
+        bx.name = 'Speaker Back Box'
+        s = sketch(zplane(BOX_TOP), 'Back box frame pocket (lip + flange)')
+        rect(s, sx - lip[0], sy - lip[1], sx + lip[0], sy + lip[1])
+        ext(profs(s), -(BOX_TOP - BOX_STEP), OP_CUT, 'Back box frame pocket', bx)
+        s = sketch(zplane(BOX_STEP), 'Back box rim opening')
+        rect(s, sx - BOX_RIM[0], sy - BOX_RIM[1], sx + BOX_RIM[0], sy + BOX_RIM[1])
+        ext(profs(s), -(BOX_STEP - (BOX_Z1 + BOX_T)), OP_CUT, 'Back box rim opening', bx)
+        s = sketch(zplane(BOX_STEP - BOX_T), 'Back box cavity')
+        rect(s, ix1, iy1, ix2, iy2)
+        ext(profs(s), -(BOX_STEP - BOX_T - (BOX_Z1 + BOX_T)), OP_CUT, 'Back box cavity', bx)
+        s = sketch(zplane(EAR_Z[0]), 'Back box ears')
+        for x, y in BOX_EARS:
+            if abs(y - sy) < 30:           # side ears
+                x0 = (ox2 - 0.3) if x > 0 else (ox1 + 0.3)
+                x1 = x + (4 if x > 0 else -4)
+                rect(s, min(x0, x1), y - 4, max(x0, x1), y + 4)
+            else:                          # bottom ears
+                rect(s, x - 4, y - 4, x + 4, oy1 + 0.3)
+        ext(profs(s), EAR_Z[1] - EAR_Z[0], OP_JOIN, 'Back box ears', bx)
+        s = sketch(zplane(EAR_Z[0]), 'Back box ear holes M3')
+        for x, y in BOX_EARS:
+            circle(s, x, y, 3.4)
+        ext(profs(s), EAR_Z[1] - EAR_Z[0], OP_CUT, 'Back box ear holes', bx)
+        s = sketch(zplane(BOX_Z1), 'Back box wire hole (by the solder tabs)')
+        circle(s, sx - 45.0, sy, 4.0)
+        ext(profs(s), BOX_T, OP_CUT, 'Back box wire hole', bx)
 
     # ===================== MIC DONGLE CLIP =================================
     s = sketch(zplane(9.0), 'Mic dongle clip')
