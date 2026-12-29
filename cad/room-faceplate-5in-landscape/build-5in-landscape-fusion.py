@@ -2,18 +2,33 @@ import adsk.core, adsk.fusion, math
 
 # ---------------------------------------------------------------------------
 # 5" room bezel, LANDSCAPE (Raspberry Pi Touch Display 2, 5", turned 90 degrees)
-# Model: origin = wall-box centre, +Z out of the wall, back plate on the wall at Z 0.
-# Bezel 155 x 186 (top Y 93, bottom Y -93): as short as the wall-box screws allow.
+# with a PUI AS09008PO-11-R speaker (90 x 50 x 38.5 mm, 8 ohm 5 W) screwed to the
+# bezel through its own slots, a USB mini mic dongle, and a HiFiBerry Amp4 Pro on
+# the Pi, which runs off 22 V and also powers the Pi.
+# The 5" version of the 7" landscape design (cad/room-faceplate-7in-landscape).
+# Model: origin = wall-opening centre (midway between the wall screws), +Z out of
+# the wall, back plate on the wall at Z 0. The wall opening is an open metal mount,
+# 123 x 158 mm, about 90 mm deep to the far side's drywall.
 # Screen turned so its native top points left (-X): model (x, y) = (-ys, xs + LCD_Y),
-# Z = zs + 13.08. The Pi is on the screen's standoffs with its USB/Ethernet ports
-# facing the screen's native bottom (Raspberry Pi's instructions), i.e. pointing
-# right (+X) here; it is then nearly centred on the screen and fits the wall box.
+# Z = zs + 13.08 (glass front at Z 18). The Pi is on the screen's standoffs with its
+# USB/Ethernet ports facing the screen's native bottom (Raspberry Pi's instructions),
+# i.e. pointing right (+X) here, and sits in the top of the wall opening; the speaker
+# and its back box sit in the bottom of the opening, under the screen, with the mic
+# dongle beside them on the right.
 # ---------------------------------------------------------------------------
-TOP, BOT, HW = 93.0, -93.0, 77.5
-WALL = 2.5
+BACK_BOX = False                              # standard: no back box, the speaker screws to four posts through its own slots (True adds a closed back box)
+LCD_Y = 35.27                                 # screen centre (glass 12 mm from the top)
 DZ = 13.08
-GLASS_TOP = TOP - 12.0                       # glass 12 mm from the top, as the 7"
-LCD_Y = GLASS_TOP - 45.73                    # screen centre (native X +-45.73 becomes Y)
+GLASS = (-74.17, LCD_Y - 45.73, 69.23, LCD_Y + 45.73)       # x1 y1 x2 y2 (143.4 x 91.46)
+WALL = 2.5
+HW = 77.5                                     # bezel half width: left wall locates the glass
+TOP = 93.0                                    # glass 12 mm from the top; covers the top wall screw
+BOT = -93.0                                   # covers the bottom wall screw and its bosses
+WIN = (-56.4, LCD_Y - 32.25, 56.4, LCD_Y + 32.25)           # same window as the 5" landscape
+PAN_Z = -2.48 + DZ                            # the screen's flat back pan (carrier presses its rim)
+CAR_T = 4.0
+OPEN = (-61.5, -79.0, 61.5, 79.0)             # wall opening
+CUT = (-56.0, -77.0, 56.0, 77.0)              # back plate cut-out (inside the opening)
 
 
 def M(xs, ys):
@@ -21,19 +36,53 @@ def M(xs, ys):
     return (-ys, xs + LCD_Y)
 
 
-GLASS = (-74.17, LCD_Y - 45.73, 69.23, LCD_Y + 45.73)      # x1 y1 x2 y2
-WIN = (-56.4, LCD_Y - 32.25, 56.4, LCD_Y + 32.25)          # active area 110.4 x 62.1 + ~1.2
-PAN_Z = -2.48 + DZ                                          # flat back-pan face (Z 10.6)
-CAR_T = 4.0
 PI_STANDOFFS = [M(x, y) for x in (-24.5, 24.5) for y in (-17.7, 40.3)]
 PI_BOX = (-43.8, LCD_Y - 28.0, 41.2, LCD_Y + 28.0)          # Pi 5, USB end towards +X
-PI_ZTOP = -10.98 + DZ
+PI_ZTOP = -10.98 + DZ                                       # standoff ends = Pi board (Z 2.1)
+PI_ZBOT = -24.0                                             # Pi 5 + Amp4 Pro stack
 POSTS = [(60.0, 86.9), (-60.0, 86.9), (60.0, -16.5), (-60.0, -16.5)]
-SPK = (0.0, -47.0)                                          # Amazon speaker, centred under the screen
-AMP_HOLES = [(27.4, -39.98), (40.1, -39.98)]               # MAX98357A, terminal edge up, board X 25..42.5
-MIC = (57.0, -47.0)                                         # round INMP441 mount, next to the amp
-GRILLE = [(-10.2, 0), (-8.5, -2.95), (-8.5, 2.95), (-6.8, -5.9), (-6.8, 0), (-6.8, 5.9), (-5.1, -8.85), (-5.1, -2.95), (-5.1, 2.95), (-5.1, 8.85), (-3.4, -5.9), (-3.4, 0), (-3.4, 5.9), (-1.7, -8.85), (-1.7, -2.95), (-1.7, 2.95), (-1.7, 8.85), (0, -5.9), (0, 0), (0, 5.9), (1.7, -8.85), (1.7, -2.95), (1.7, 2.95), (1.7, 8.85), (3.4, -5.9), (3.4, 0), (3.4, 5.9), (5.1, -8.85), (5.1, -2.95), (5.1, 2.95), (5.1, 8.85), (6.8, -5.9), (6.8, 0), (6.8, 5.9), (8.5, -2.95), (8.5, 2.95), (10.2, 0)]
+SPK = (0.0, -45.0)                                          # AS09008PO centre
+# From PUI's STEP model: the rolled front lip is 90.0 x 50.5 and 2 mm tall, the flange
+# behind it is 1 mm (its edge bends back 0.2 mm more), so the frame is 3.0 mm from front to flange back; the cone surround
+# comes to 0.09 mm behind the lip; overall depth 37.9 mm; magnet Ø37.4; solder tabs on
+# one end reach 43.6 mm from the centre; the basket behind the flange is 82.5 x 42.5.
+SPK_W, SPK_H, SPK_D = 90.02, 50.52, 37.92
+SPK_FRONT = 16.5                                            # lip front: 1.5 mm from the bezel skin (2 mm foam gasket)
+BOX_T = 2.0                                                 # back box wall
+BOX_STEP = SPK_FRONT - 3.3                                  # box rim seat: the flange back face plus its 0.2 mm edge bend (Z 13.2)
+BOX_RIM = (41.75, 21.75)                                    # rim opening half sizes (basket 41.25 x 21.25)
+BOX_IN = (-49.3, -25.55, 45.3, 25.55)                       # cavity, relative to SPK: 4 mm extra at the solder-tab end (-X)
+BOX_Z1 = SPK_FRONT - SPK_D - 3.0 - BOX_T                    # back box outer floor (Z -26.4)
+BOX_TOP = 17.9                                              # back box walls stop 0.1 short of the bezel skin
+# ears: two on the left (solder-tab) side, two along the bottom; the right side is
+# taken by the mic dongle channel
+BOX_EARS = [(-56.0, -31.0), (-56.0, -59.0), (-28.0, -77.05), (28.0, -77.05)]
+EAR_Z = (11.9, 13.9)
+SPK_SLOTS = [(dx, dy) for dx in (-37.5, 37.5) for dy in (-20.0, 20.0)]   # the frame's 4.5 mm mounting slots
+SPK_FLANGE_FRONT = SPK_FRONT - 2.5                          # front face of the 0.5 mm flange, inside the lip (Z 14.0)
+# mic dongle: runs up and down to the right of the speaker, dongle body at the bottom
+# (closed) end over the mic port, extension cable out of the top (open) end
+CH = (49.5, -88.0, 69.0, -34.0)                             # dongle channel inside (x1 y1 x2 y2), open at y2
+MIC = ((CH[0] + CH[2]) / 2, -82.0)                          # mic port, over the dongle body
+CLIP_Y = -75.5                                              # just above the dongle body, clear of the back plate bosses
+CLIP_POSTS = [(CH[0] - 2.75, CLIP_Y), (CH[2] + 2.75, CLIP_Y)]   # just outside the channel walls
 
+
+def grille_pts():
+    pts = []
+    a, b, p = 38.5, 18.0, 3.6
+    j = 0
+    y = -b
+    while y <= b + 1e-6:
+        x0 = -a + (p / 2 if j % 2 else 0)
+        x = x0
+        while x <= a + 1e-6:
+            if (x / a) ** 2 + (y / b) ** 2 <= 1.0:
+                pts.append((round(x, 2), round(y, 2)))
+            x += p
+        y += p * 0.866
+        j += 1
+    return pts
 app = adsk.core.Application.get()
 P = adsk.core.Point3D.create
 V = adsk.core.ValueInput.createByReal
@@ -46,7 +95,7 @@ def run(_context: str):
     d = adsk.fusion.Design.cast(app.activeProduct)
     bez0 = [b for b in d.rootComponent.bRepBodies if b.name == 'Front Bezel'] if d else []
     if d and app.activeDocument.name.startswith('Untitled') and not app.activeDocument.isSaved and bez0 \
-            and abs(bez0[0].boundingBox.minPoint.y * 10 + 93.0) < 1e-3 and abs(bez0[0].boundingBox.maxPoint.y * 10 - 93.0) < 1e-3:
+            and abs(bez0[0].boundingBox.minPoint.y * 10 - BOT) < 1e-3 and abs(bez0[0].boundingBox.maxPoint.y * 10 - TOP) < 1e-3:
         tl0 = d.timeline                      # rebuild our own unsaved landscape document in place
         for i in range(tl0.count - 1, -1, -1):
             tl0.item(i).entity.deleteMe()
@@ -142,9 +191,6 @@ def run(_context: str):
     s = sketch(zplane(20), 'Display window (5in active area, landscape)')
     rect(s, *WIN)
     ext(profs(s), -2.5, OP_CUT, 'Display window', bez)
-    s = sketch(zplane(20), 'Mic port')
-    circle(s, MIC[0], MIC[1], 1.6)
-    ext(profs(s), -2.5, OP_CUT, 'Mic port', bez)
     # the bezel's left wall locates the glass's left edge (0.8 mm clear); a 2 mm
     # frame wall does the other three sides
     s = sketch(zplane(18), 'Display glass locating frame')
@@ -169,57 +215,57 @@ def run(_context: str):
     for x in (-40.0, 40.0):
         circle(s, x, TOP, 3.4, z=8.0)
     ext(profs(s), 8 * ydir(pl, -1), OP_CUT, 'Bezel top screw holes', bez)
-    # Amazon speaker: frame, wire notch, grille, ear posts
+    # speaker grille over the cone, and posts for the back box's four ears
     sx, sy = SPK
-    s = sketch(zplane(14), 'Amazon speaker frame')
-    rect(s, sx - 15.7, sy - 17.2, sx + 15.7, sy + 17.2)
-    rect(s, sx - 14.2, sy - 15.7, sx + 14.2, sy + 15.7)
-    ext(ring_profile(s), 4, OP_JOIN, 'Amazon speaker frame', bez)
-    s = sketch(zplane(14), 'Amazon speaker wire notch (towards the amp)')
-    rect(s, sx + 13.7, sy - 4.0, sx + 16.2, sy + 4.0)
-    ext(profs(s), 4, OP_CUT, 'Amazon speaker wire notch', bez)
-    s = sketch(zplane(17.5), 'Amazon speaker grille')
-    for dx, dy in GRILLE:
+    s = sketch(zplane(17.5), 'Speaker grille (AS09008PO)')
+    for dx, dy in grille_pts():
         circle(s, sx + dx, sy + dy, 2.4)
-    ext(profs(s), 3.5, OP_CUT, 'Amazon speaker grille', bez)
-    s = sketch(zplane(12), 'Speaker ear posts (37 mm)')
-    for dx in (-18.5, 18.5):
-        circle(s, sx + dx, sy, 6.0)
-    ext(profs(s), 6, OP_JOIN, 'Speaker ear posts', bez)
-    s = sketch(zplane(12), 'Speaker ear pilots M2.5')
-    for dx in (-18.5, 18.5):
-        circle(s, sx + dx, sy, 2.0)
-    ext(profs(s), 5, OP_CUT, 'Speaker ear pilots', bez)
-    # Round INMP441 mount
+    ext(profs(s), 3.5, OP_CUT, 'Speaker grille', bez)
+    if BACK_BOX:
+        s = sketch(zplane(18), 'Back box posts')
+        for x, y in BOX_EARS:
+            circle(s, x, y, 7.0)
+        ext(profs(s), -(18 - EAR_Z[1]), OP_JOIN, 'Back box posts', bez)
+        s = sketch(zplane(EAR_Z[1]), 'Back box post pilots (M3 self-tapping)')
+        for x, y in BOX_EARS:
+            circle(s, x, y, 2.5)
+        ext(profs(s), 3.6, OP_CUT, 'Back box post pilots', bez)
+    else:
+        # no back box: four short posts in the frame's corners, between the cone and the
+        # lip, take M3 screws through the speaker's own slots; they set the same 1.5 mm
+        # gasket gap
+        s = sketch(zplane(18), 'Speaker slot posts')
+        for dx, dy in SPK_SLOTS:
+            circle(s, sx + dx, sy + dy, 6.5)       # covers the 5.9 x 4.5 slot, clear of the lip gasket
+        ext(profs(s), -(18 - SPK_FLANGE_FRONT), OP_JOIN, 'Speaker slot posts', bez)
+        s = sketch(zplane(SPK_FLANGE_FRONT), 'Speaker slot post pilots (M3 self-tapping)')
+        for dx, dy in SPK_SLOTS:
+            circle(s, sx + dx, sy + dy, 2.5)
+        ext(profs(s), 18 - SPK_FLANGE_FRONT + 1.0, OP_CUT, 'Speaker slot post pilots', bez)
+    # USB mic dongle: port, a channel it lies in (face to the port, plug end and
+    # extension cable towards the middle), and two posts for its clip
     mx, my = MIC
-    s = sketch(zplane(18), 'Round mic cup')
-    circle(s, mx, my, 19.8)
-    circle(s, mx, my, 14.6)
-    ext(ring_profile(s), -7, OP_JOIN, 'Round mic cup', bez)
-    s = sketch(zplane(18), 'Round mic pedestal')
-    rect(s, mx - 6.0, my - 2.1, mx + 6.0, my + 2.1)
-    ext(profs(s), -2.9, OP_JOIN, 'Round mic pedestal', bez)
-    s = sketch(zplane(15.1), 'Round mic sound channel')
-    circle(s, mx, my, 2.0)
-    ext(profs(s), 3.4, OP_CUT, 'Round mic sound channel', bez)
-    s = sketch(zplane(14.1), 'Round mic retainer bore')
-    circle(s, mx, my, 16.6)
-    ext(profs(s), -3.2, OP_CUT, 'Round mic retainer bore', bez)
-    s = sketch(zplane(12.05), 'Round mic detent bumps')
-    rect(s, mx - 8.6, my - 2.0, mx - 7.95, my + 2.0)
-    rect(s, mx + 7.95, my - 2.0, mx + 8.6, my + 2.0)
-    ext(profs(s), -0.55, OP_JOIN, 'Round mic detent bumps', bez)
-    # Amp (MAX98357A) posts
-    s = sketch(zplane(18), 'Amp posts')
-    for x, y in AMP_HOLES:
+    s = sketch(zplane(17.5), 'Mic port')
+    circle(s, mx, my, 1.5)
+    for k in range(6):
+        a = k * math.pi / 3
+        circle(s, mx + 2.6 * math.cos(a), my + 2.6 * math.sin(a), 1.5)
+    ext(profs(s), 3.5, OP_CUT, 'Mic port', bez)
+    s = sketch(zplane(18), 'Mic dongle channel walls')
+    rect(s, CH[0] - 1.5, CH[1] - 1.5, CH[0], CH[3])
+    rect(s, CH[2], CH[1] - 1.5, CH[2] + 1.5, CH[3])
+    rect(s, CH[0] - 0.01, CH[1] - 1.5, CH[2] + 0.01, CH[1])
+    ext(profs(s), -7.0, OP_JOIN, 'Mic dongle channel walls', bez)
+    s = sketch(zplane(18), 'Mic clip posts')
+    for x, y in CLIP_POSTS:
         circle(s, x, y, 5.0)
-    ext(profs(s), -3.8, OP_JOIN, 'Amp posts', bez)
-    s = sketch(zplane(14.2), 'Amp post pilot holes (M2 self-tapping)')
-    for x, y in AMP_HOLES:
+    ext(profs(s), -7.0, OP_JOIN, 'Mic clip posts', bez)
+    s = sketch(zplane(11), 'Mic clip post pilots (M2 self-tapping)')
+    for x, y in CLIP_POSTS:
         circle(s, x, y, 1.6)
-    ext(profs(s), 4.4, OP_CUT, 'Amp post pilot holes', bez)
+    ext(profs(s), 5.5, OP_CUT, 'Mic clip post pilots', bez)
     # front edge chamfer
-    edges = adsk.core.ObjectCollection.create()   # front outer edges
+    edges = adsk.core.ObjectCollection.create()
     for e in bez.edges:
         bb = e.boundingBox
         if abs(bb.minPoint.z - 2.0) < 1e-4 and abs(bb.maxPoint.z - 2.0) < 1e-4:
@@ -236,18 +282,18 @@ def run(_context: str):
     r.features.chamferFeatures.add(ci).name = 'Front edge chamfer'
 
     # ===================== WALL BACK PLATE =================================
-    BP = (-HW + 2.8, BOT + 2.8, HW - 2.8, TOP - 2.8)        # -74.7 -105.2 74.7 92.2
+    BP = (-HW + 2.8, BOT + 2.8, HW - 2.8, TOP - 2.8)
     s = sketch(zplane(0), 'Back plate outline')
     rect(s, *BP)
     bp = ext(profs(s), 4, OP_NEW, 'Back plate').bodies.item(0)
     bp.name = 'Wall Back Plate'
-    s = sketch(zplane(0), 'Pi and cable cutout')
-    rect(s, -54.0, -77.0, 54.0, 69.0)
-    ext(profs(s), 4, OP_CUT, 'Pi and cable cutout', bp)
-    s = sketch(zplane(0), 'Wall box screw holes 167mm')
+    s = sketch(zplane(0), 'Pi, speaker and cable cut-out')
+    rect(s, *CUT)
+    ext(profs(s), 4, OP_CUT, 'Pi, speaker and cable cut-out', bp)
+    s = sketch(zplane(0), 'Wall screw holes 167mm')
     for y in (83.5, -83.5):
         circle(s, 0, y, 4.5)
-    ext(profs(s), 4, OP_CUT, 'Wall box screw holes', bp)
+    ext(profs(s), 4, OP_CUT, 'Wall screw holes', bp)
     s = sketch(zplane(4), 'Screw head counterbores')
     for y in (83.5, -83.5):
         circle(s, 0, y, 9.0)
@@ -267,48 +313,16 @@ def run(_context: str):
     for x in (-40.0, 40.0):
         circle(s, x, BP[3], 4.0, z=8.0)
     ext(profs(s), 16 * ydir(pl, -1), OP_CUT, 'Top insert holes', bp)
-    s = sketch(zplane(4), 'Shelf insert bosses')
-    for x in (-30.0, 30.0):
-        circle(s, x, 74.0, 8.0)
-    ext(profs(s), 4, OP_JOIN, 'Shelf insert bosses', bp)
-    s = sketch(zplane(0), 'Shelf insert holes M3')
-    for x in (-30.0, 30.0):
-        circle(s, x, 74.0, 4.0)
-    ext(profs(s), 6, OP_CUT, 'Shelf insert holes', bp)
-
-    # ===================== ELECTRONICS SHELF ===============================
-    s = sketch(zplane(0), 'Shelf flange')
-    rect(s, -50, 69.5, 50, 78.5)
-    sh = ext(profs(s), -2, OP_NEW, 'Shelf flange').bodies.item(0)
-    sh.name = 'Electronics Shelf'
-    s = sketch(zplane(-2), 'Shelf plate')
-    rect(s, -50, 69.5, 50, 71.5)
-    ext(profs(s), -38, OP_JOIN, 'Shelf plate', sh)
-    s = sketch(zplane(0), 'Shelf flange screw holes')
-    for x in (-30.0, 30.0):
-        circle(s, x, 74.0, 3.4)
-    ext(profs(s), -2.5, OP_CUT, 'Shelf flange screw holes', sh)
-    pl = yplane(70.5)
-    s = sketch(pl, 'Shelf zip-tie slots (24 mm board)')
-    for x in (-22.0, 0.0, 22.0):
-        for z in (-6.4, -35.6):
-            s.sketchCurves.sketchLines.addTwoPointRectangle(sp(s, x - 2.75, 70.5, z - 1.1), sp(s, x + 2.75, 70.5, z + 1.1))
-    ei = r.features.extrudeFeatures.createInput(profs(s), OP_CUT)
-    ei.setSymmetricExtent(V(0.6), True)
-    ei.participantBodies = [sh]
-    r.features.extrudeFeatures.add(ei).name = 'Shelf zip-tie slots'
 
     # ===================== DISPLAY CARRIER =================================
-    # A closed frame round the Pi, like the 7" carrier: it presses the screen's flat
-    # back-pan rim (top and bottom long edges and the right end) into the bezel and
-    # screws to four bezel posts above and below the screen. The Pi, its standoffs and
-    # the screen's bosses sit in the opening; nothing is between screen and Pi.
-    # Notches clear the back plate's shelf bosses and two small bumps on the pan.
+    # A frame like the other carriers: it presses the screen's flat back-pan rim into
+    # the bezel and screws to four bezel posts above and below the screen. The Pi,
+    # its standoffs, the pan's raised centre and bosses sit in the opening. Its bottom
+    # bar stays above the speaker's back box.
     cz = PAN_Z - CAR_T
     s = sketch(zplane(cz), 'Carrier frame')
-    poly(s, [(-66.0, -21.0), (66.0, -21.0), (66.0, 90.3), (55.0, 90.3), (55.0, 74.0), (34.5, 74.0),
-             (34.5, 69.5), (25.5, 69.5), (25.5, 74.0), (-25.5, 74.0), (-25.5, 69.5), (-34.5, 69.5),
-             (-34.5, 74.0), (-55.0, 74.0), (-55.0, 90.3), (-66.0, 90.3)])
+    poly(s, [(-66.0, -21.0), (-54.0, -21.0), (-54.0, -16.9), (54.0, -16.9), (54.0, -21.0), (66.0, -21.0),
+             (66.0, 90.3), (55.0, 90.3), (55.0, 74.0), (-55.0, 74.0), (-55.0, 90.3), (-66.0, 90.3)])
     poly(s, [(-61.0, 3.5), (-58.0, 3.5), (-58.0, 1.2), (-50.5, 1.2), (-50.5, 3.5), (58.2, 3.5), (58.2, 67.0),
              (-50.5, 67.0), (-50.5, 69.3), (-58.0, 69.3), (-58.0, 67.0), (-61.0, 67.0)])
     car = ext(ring_profile(s), CAR_T, OP_NEW, 'Carrier frame').bodies.item(0)
@@ -322,13 +336,55 @@ def run(_context: str):
         circle(s, x, y, 6.6)
     ext(profs(s), 2.5, OP_CUT, 'Carrier counterbores', car)
 
-    # ===================== MIC RETAINER ====================================
-    s = sketch(zplane(14.1), 'Round mic retainer')
-    circle(s, mx, my, 16.3)
-    poly(s, [(mx + a, my + b) for a, b in [(4.0, 5.4), (-4.0, 5.4), (-4.0, 2.2), (-4.6, 2.2), (-4.6, -2.2), (-4.0, -2.2),
-                                            (-4.0, -5.4), (4.0, -5.4), (4.0, -2.2), (4.6, -2.2), (4.6, 2.2), (4.0, 2.2)]])
-    ret = ext(ring_profile(s), -2.0, OP_NEW, 'Round mic retainer').bodies.item(0)
-    ret.name = 'Mic Retainer'
+    # ===================== SPEAKER BACK BOX ================================
+    if BACK_BOX:
+        # Closed box behind the speaker so its back wave stays out of the wall cavity.
+        # The speaker's frame (front lip + flange) sits in the box's top pocket; the box,
+        # screwed to four bezel posts, presses the flange's back face and squeezes a 2 mm
+        # foam gasket on the front lip against the inside of the bezel face (to 1.5 mm),
+        # sealing the front to the grille and leaving the cone surround about 1.4 mm clear.
+        ix1, iy1, ix2, iy2 = sx + BOX_IN[0], sy + BOX_IN[1], sx + BOX_IN[2], sy + BOX_IN[3]
+        ox1, oy1, ox2, oy2 = ix1 - BOX_T, iy1 - BOX_T, ix2 + BOX_T, iy2 + BOX_T
+        lip = (SPK_W / 2 + 0.3, SPK_H / 2 + 0.3)
+        s = sketch(zplane(BOX_Z1), 'Back box outline')
+        rect(s, ox1, oy1, ox2, oy2)
+        bx = ext(profs(s), BOX_TOP - BOX_Z1, OP_NEW, 'Back box').bodies.item(0)
+        bx.name = 'Speaker Back Box'
+        s = sketch(zplane(BOX_TOP), 'Back box frame pocket (lip + flange)')
+        rect(s, sx - lip[0], sy - lip[1], sx + lip[0], sy + lip[1])
+        ext(profs(s), -(BOX_TOP - BOX_STEP), OP_CUT, 'Back box frame pocket', bx)
+        s = sketch(zplane(BOX_STEP), 'Back box rim opening')
+        rect(s, sx - BOX_RIM[0], sy - BOX_RIM[1], sx + BOX_RIM[0], sy + BOX_RIM[1])
+        ext(profs(s), -(BOX_STEP - (BOX_Z1 + BOX_T)), OP_CUT, 'Back box rim opening', bx)
+        s = sketch(zplane(BOX_STEP - BOX_T), 'Back box cavity')
+        rect(s, ix1, iy1, ix2, iy2)
+        ext(profs(s), -(BOX_STEP - BOX_T - (BOX_Z1 + BOX_T)), OP_CUT, 'Back box cavity', bx)
+        s = sketch(zplane(EAR_Z[0]), 'Back box ears')
+        for x, y in BOX_EARS:
+            if abs(x - sx) > 50:           # side ears
+                x0 = (ox2 - 0.3) if x > 0 else (ox1 + 0.3)
+                x1 = x + (4 if x > 0 else -4)
+                rect(s, min(x0, x1), y - 4, max(x0, x1), y + 4)
+            else:                          # bottom ears
+                rect(s, x - 4, y - 4, x + 4, oy1 + 0.3)
+        ext(profs(s), EAR_Z[1] - EAR_Z[0], OP_JOIN, 'Back box ears', bx)
+        s = sketch(zplane(EAR_Z[0]), 'Back box ear holes M3')
+        for x, y in BOX_EARS:
+            circle(s, x, y, 3.4)
+        ext(profs(s), EAR_Z[1] - EAR_Z[0], OP_CUT, 'Back box ear holes', bx)
+        s = sketch(zplane(BOX_Z1), 'Back box wire hole (by the solder tabs)')
+        circle(s, sx - 45.0, sy, 4.0)
+        ext(profs(s), BOX_T, OP_CUT, 'Back box wire hole', bx)
+
+    # ===================== MIC DONGLE CLIP =================================
+    s = sketch(zplane(9.0), 'Mic dongle clip')
+    rect(s, CLIP_POSTS[0][0] - 3.5, CLIP_Y - 3.5, min(CLIP_POSTS[1][0] + 3.5, HW - WALL - 0.3), CLIP_Y + 2.75)   # top edge clear of the back box corner
+    clip = ext(profs(s), 2.0, OP_NEW, 'Mic dongle clip').bodies.item(0)
+    clip.name = 'Mic Dongle Clip'
+    s = sketch(zplane(9.0), 'Mic dongle clip holes M2')
+    for x, y in CLIP_POSTS:
+        circle(s, x, y, 2.4)
+    ext(profs(s), 2.0, OP_CUT, 'Mic dongle clip holes', clip)
 
     # ===================== REFERENCE (hidden) ==============================
     def ref(name, x1, y1, z1, x2, y2, z2):
@@ -338,13 +394,21 @@ def run(_context: str):
         b.name = 'REFERENCE ' + name
         b.isLightBulbOn = False
         return b
-    ref('5in glass', GLASS[0], GLASS[1], 17.3, GLASS[2], GLASS[3], 18.0)
-    x1, y1 = M(36.48, -63.37)
-    x2, y2 = M(-36.57, 61.46)
-    ref('5in display body', min(x1, x2), min(y1, y2), PAN_Z, max(x1, x2), max(y1, y2), 17.3)
+    ref('5in glass', GLASS[0], GLASS[1], 18.0 - 0.7, GLASS[2], GLASS[3], 18.0)
+    x1, y1 = M(35.98, -62.87)
+    x2, y2 = M(-35.98, 60.87)
+    ref('5in back pan', min(x1, x2), min(y1, y2), PAN_Z, max(x1, x2), max(y1, y2), 17.3)
+    for i, (xs, ys) in enumerate([(a, c) for a in (-25.5, 25.5) for c in (-49.38, 54.32)]):
+        x, y = M(xs, ys)
+        ref('5in boss %d' % (i + 1), x - 2.5, y - 2.5, -5.48 + DZ, x + 2.5, y + 2.5, PAN_Z)
     for i, (x, y) in enumerate(PI_STANDOFFS):
         ref('5in Pi standoff %d' % (i + 1), x - 2.5, y - 2.5, PI_ZTOP, x + 2.5, y + 2.5, PAN_Z)
-    ref('Pi 5', PI_BOX[0], PI_BOX[1], PI_ZTOP - 17.0, PI_BOX[2], PI_BOX[3], PI_ZTOP)
+    ref('Pi 5 + Amp4 Pro', PI_BOX[0], PI_BOX[1], PI_ZBOT, PI_BOX[2], PI_BOX[3], PI_ZTOP)
+    ref('AS09008PO speaker frame', sx - SPK_W / 2, sy - SPK_H / 2, BOX_STEP, sx + SPK_W / 2, sy + SPK_H / 2, SPK_FRONT)
+    ref('AS09008PO speaker basket + magnet', sx - 41.25, sy - 21.25, SPK_FRONT - SPK_D, sx + 41.25, sy + 21.25, BOX_STEP)
+    ref('AS09008PO solder tabs', sx - 43.7, sy - 11.0, SPK_FRONT - 3.01 - 18.2, sx - 39.5, sy + 11.0, SPK_FRONT - 3.01 - 15.7)
+    ref('USB mic dongle', mx - 9.15, CH[1], 11.0, mx + 9.15, CH[1] + 12.0, 18.0)
+    ref('USB extension end', mx - 7.5, CH[1] + 12.0, 10.0, mx + 7.5, CH[1] + 40.0, 18.0)
 
     tl = d.timeline
     bad = [(tl.item(i).name, tl.item(i).errorOrWarningMessage) for i in range(tl.count)

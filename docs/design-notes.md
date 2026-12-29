@@ -6,8 +6,8 @@ Why the system is built the way it is. The decisions were made while planning th
 
 | Station | Hardware | Software |
 | --- | --- | --- |
-| 7 rooms | Raspberry Pi 5 (4GB) + 7" Touch Display 2, MAX98357A amp, INMP441 mic, slim 40 × 28 mm speaker | Pi OS Lite, Chromium kiosk, PipeWire echo cancel, baresip |
-| Master | Raspberry Pi 5 (4GB) + 10.1" Touch Display 2, HiFiBerry Amp4 Pro, two 3" speakers, ReSpeaker XVF3800 USB mic | Same as rooms, louder audio |
+| 7 rooms | Raspberry Pi 5 (4GB) + 7" or 5" Touch Display 2 (landscape), HiFiBerry Amp4 Pro, PUI AS09008PO speaker (8 ohm, 5W), USB mini mic dongle | Pi OS Lite, Chromium kiosk, PipeWire echo cancel, baresip |
+| Master | Raspberry Pi 5 (4GB) + 10.1" Touch Display 2, HiFiBerry Amp4 Pro, four PUI speakers (two in series per side), reSpeaker Flex XVF3800 USB mic | Same as rooms, stereo |
 | Door | ESP32-S3 + INMP441 + MAX98357A, weatherproof speaker, push button | ESPHome intercom / SIP |
 | Hub | Raspberry Pi 5 (4GB) or existing server | Home Assistant + Asterisk (SIP) + Music Assistant |
 
@@ -24,21 +24,22 @@ ESP32-P4 touch panels (CrowPanel, Guition, Waveshare) were about $45 per room ve
 
 ## Wiring and power
 
-- Each room has a home-run 4-conductor cable back to the old master location. One pair carries **24V DC** from a central supply (about 150W, fused per run); a 24V → 5V 5A buck converter sits behind each screen. Data goes over Wi-Fi. The second pair is spare (can be paralleled to halve voltage drop).
-- At ~8W per station, 22 AWG wire over a 150 ft run drops about 1.6V at 24V, well within the buck converter's input range. 48V was considered and rejected: harder-to-find converters for little gain.
-- The master runs its Pi, screen and amp from a separate 20V 4A supply on the 110V at the master location, keeping its higher audio load off the shared 24V bus.
+- Each room has a home-run 4-conductor cable back to the old master location. One pair carries **22V DC** from a central Mean Well LRS-350-24 trimmed to 22V, fused per run. Data goes over Wi-Fi. The second pair is spare (can be paralleled to halve voltage drop).
+- Every station, rooms and master, has a HiFiBerry Amp4 Pro on its Pi. It runs straight off the 22V run, drives the speaker, and powers the Pi and display from its own 5V, 5A regulator, so there are no buck converters behind the screens.
+- 22V rather than 24V: the Amp4 Pro is rated 24V absolute maximum, and 22V leaves margin while suiting its 8 ohm speakers. At roughly 15W per station, 22 AWG over a 150 ft run drops about 3V, which the Amp4 Pro's 12-24V input absorbs.
 - The old MC602 master was hardwired to 120V. Turn off its breaker before removing it.
 
 ## Audio
 
-- Rooms: ~3W into a slim speaker — clear and loud enough for voice, thin for music. Options for real music: a bigger 2.5–3" faceplate speaker with a 24V amp, or a ceiling speaker per room driven by a 24V class-D amp.
-- Echo cancellation runs in software (PipeWire WebRTC) on the rooms and in hardware (XVF3800) on the master.
+- Rooms: a 90 × 50 mm PUI AS09008PO (8 ohm, 5W rated, 8W max, 85 dB) on the Amp4 Pro's left channel. The Amp4 Pro could deliver far more on 22V, so the installer caps its digital volume at -10 dB to keep 100% in software within the speaker's rating.
+- The speaker screws to the bezel through its own slots and is sealed to the grille with a 2 mm foam gasket. Its back is open to the wall cavity, so some sound carries into the room behind. A loose wad of acoustic foam behind it helps.
+- Mics: a USB mini mic dongle in each room, behind a mic port in the bezel. Echo cancellation runs in software (PipeWire WebRTC) on every station.
 - Calls auto-answer like the old intercom. For bedroom privacy, a do-not-disturb switch on the dashboard checked by the hub dialplan is preferred over manual answer.
 
 ## Cooling
 
-The Pi sits in the 80 mm deep wall box behind the display. Use a large passive heatsink, no fan. Test one station for 24 hours in the wall: `vcgencmd measure_temp` should stay under ~70 °C and `vcgencmd get_throttled` should report `0x0`. Add the official Active Cooler only to stations that run hot.
+The Pi and Amp4 Pro sit in the open wall mount behind the display (123 × 158 mm, about 90 mm deep). Use a low-profile passive heatsink that fits under the Amp4 Pro, no fan. Test one station for 24 hours in the wall: `vcgencmd measure_temp` should stay under ~70 °C and `vcgencmd get_throttled` should report `0x0`. Add the official Active Cooler only to stations that run hot.
 
 ## Faceplates
 
-Room faceplate files are in [`cad/room-faceplate`](../cad/room-faceplate). The master faceplate (10.1" screen, two 3" speakers) is still to be designed; it needs the old master's wall opening size, screw spacing and faceplate size.
+Room faceplates: [`cad/room-faceplate-7in-landscape`](../cad/room-faceplate-7in-landscape) and [`cad/room-faceplate-5in-landscape`](../cad/room-faceplate-5in-landscape). Master faceplate: [`cad/master-faceplate`](../cad/master-faceplate).

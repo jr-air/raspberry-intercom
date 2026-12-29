@@ -4,7 +4,7 @@
 
 ## Overview
 
-Each room station is a Raspberry Pi 5 (4GB) behind a 7" Touch Display 2 that runs four things: a full-screen Home Assistant dashboard, echo-cancelled audio, a SIP intercom client, and basic hardening. Build one station completely, test it, then clone its SD card for the other six rooms.
+Each room station is a Raspberry Pi 5 (4GB) behind a 7" or 5" Touch Display 2, mounted landscape, with a HiFiBerry Amp4 Pro on top for the speaker and a USB mini mic dongle. It runs four things: a full-screen Home Assistant dashboard, echo-cancelled audio, a SIP intercom client, and basic hardening. Build one station completely, test it, then clone its SD card for the other six rooms.
 
 | Layer | Software | Job |
 | --- | --- | --- |
@@ -17,7 +17,11 @@ Each room station is a Raspberry Pi 5 (4GB) behind a 7" Touch Display 2 that run
 
 - The hub running Home Assistant and Asterisk, with one SIP extension and password per room.
 - A 32GB high-endurance microSD card and a computer with Raspberry Pi Imager.
-- The station assembled: Pi 5 mounted on the display, DSI ribbon and 5V/GND leads connected, MAX98357A amp and INMP441 mic wired (Step 3).
+- The station assembled (see the [wiring](wiring.md#2-room-station-x7)):
+  - Pi 5 mounted on the display with the DSI ribbon connected.
+  - Amp4 Pro stacked on the Pi, fed from the 22V run, speaker on its left channel.
+  - The display's power lead on the Amp4 Pro's 5V output.
+  - The USB mic dongle plugged into a USB-A port.
 
 **Per-room values used below** (change to suit your house):
 
@@ -41,7 +45,7 @@ Flash Raspberry Pi OS Lite (64-bit) with Raspberry Pi Imager, letting Imager pre
    - Wi-Fi network, password and country `US`
    - Time zone `America/Los_Angeles`
    - Services: enable SSH, ideally with your public key only
-3. Write the card, put it in the Pi and power the station from the 24V line. First boot takes a minute or two.
+3. Write the card, put it in the Pi and power the station from the 22V run (through the Amp4 Pro). First boot takes a minute or two.
 4. Connect from your computer and update everything:
 
 ```bash
@@ -52,9 +56,9 @@ sudo reboot
 
 5. In your router, give each station a fixed (DHCP-reserved) IP address so the hub can always find it.
 
-**Power from the buck converter.** Feed the Pi through a short USB-C power pigtail (20 AWG, 15–20 cm, VBUS and GND only) rather than the GPIO 5V pins: the USB-C input has the Pi's protection, and the Pi unplugs without rewiring. Before connecting, set the converter to 5.1–5.2V and check it at the Pi end under load.
+**Power from the Amp4 Pro.** The Amp4 Pro runs off the 22V run and powers the Pi through the header, with a 5V regulator rated for 5A. The Pi needs no USB-C supply.
 
-6. Tell the Pi it has a full 5A supply. A plain 5V feed can't report its capacity, so the Pi 5 assumes 3A, shows low-power warnings and limits USB to 600 mA. Add `PSU_MAX_CURRENT=5000` to the bootloader config, then reboot:
+6. Tell the Pi it has a full 5A supply. Power through the header can't report its capacity, so the Pi 5 assumes 3A, shows low-power warnings and limits USB to 600 mA. Add `PSU_MAX_CURRENT=5000` to the bootloader config, then reboot:
 
 ```bash
 sudo rpi-eeprom-config --edit     # add the line: PSU_MAX_CURRENT=5000
@@ -62,7 +66,7 @@ sudo reboot
 rpi-eeprom-config | grep PSU      # confirm after reboot
 ```
 
-> **Warning:** only set `PSU_MAX_CURRENT=5000` when the station's 5V comes from a converter genuinely rated for 5A or more. With a weaker supply the Pi will try to draw more than it can deliver, which can cause brown-outs, SD card corruption or an overheating converter. If you're unsure, skip this step: the station still works, with harmless low-power warnings. The install script asks about this and only sets it if you confirm (change it later with `intercom-room-setup --psu`).
+> **Warning:** only set `PSU_MAX_CURRENT=5000` when the station's 5V really comes from a 5A source, as with the Amp4 Pro. With a weaker supply the Pi will try to draw more than it can deliver, which can cause brown-outs or SD card corruption. The install script asks about this and defaults to yes (change it later with `intercom-room-setup --psu`).
 
 To use the install script instead of Steps 2–7:
 
@@ -74,7 +78,7 @@ chmod +x install-room-station.sh && ./install-room-station.sh
 
 ## Step 2: Enable the Touch Display 2
 
-The 7" Touch Display 2 needs one overlay line in `config.txt`; it is natively portrait (720 × 1280), which matches the faceplate, so no rotation is needed.
+The Touch Display 2 needs one overlay line in `config.txt`. It is natively portrait (720 × 1280), and the faceplates mount it landscape, so the picture and touch are rotated 90°.
 
 1. Edit the boot config:
 
@@ -82,16 +86,16 @@ The 7" Touch Display 2 needs one overlay line in `config.txt`; it is natively po
 sudo nano /boot/firmware/config.txt
 ```
 
-2. At the end, under `[all]`, add:
+2. At the end, under `[all]`, add (use `5inch` for the 5" screen):
 
 ```ini
-dtoverlay=vc4-kms-v3d
-dtoverlay=vc4-kms-dsi-ili9881-7inch
+dtoverlay=vc4-kms-v3d,noaudio
+dtoverlay=vc4-kms-dsi-ili9881-7inch,swapxy,invy
 ```
 
-If the ribbon is in the Pi 5's other display port (CAM/DISP 0), use `dtoverlay=vc4-kms-dsi-ili9881-7inch,dsi0` instead.
+`swapxy,invy` turns the touch to match a 90° picture. If the ribbon is in the Pi 5's other display port (CAM/DISP 0), add `,dsi0` to the display line.
 
-3. Reboot. The screen can take up to a minute to show output on first boot; you should see a text console in portrait.
+3. Reboot. The screen can take up to a minute to show output on first boot. The text console is still portrait: the kiosk rotates the picture with `wlr-randr` (see [Rotating the screen](#rotating-the-screen)). The install script does both, and `intercom-room-setup --rotate` switches to 270° if the picture comes out upside down.
 4. Let the kiosk user change screen brightness later (for night dimming):
 
 ```bash
@@ -102,23 +106,9 @@ sudo reboot
 
 5. Test it: `echo 10 > /sys/class/backlight/*/brightness` dims the screen; `cat /sys/class/backlight/*/max_brightness` shows full brightness.
 
-## Step 3: Wire and enable the speaker and mic
+## Step 3: Enable the speaker and mic
 
-The MAX98357A amp and INMP441 mic share one I2S bus, and the built-in `googlevoicehat-soundcard` overlay drives both as a single 48 kHz sound card with no extra drivers.
-
-**Wiring** (physical pin numbers on the Pi's 40-pin header; see the [wiring diagram](wiring.md#2-room-station-x7) for the full picture):
-
-| Signal | Pi pin (GPIO) | MAX98357A amp | INMP441 mic |
-| --- | --- | --- | --- |
-| Bit clock | 12 (GPIO18) | BCLK | SCK |
-| Word select | 35 (GPIO19) | LRC | WS |
-| Audio out (Pi → amp) | 40 (GPIO21) | DIN | — |
-| Audio in (mic → Pi) | 38 (GPIO20) | — | SD |
-| Amp enable | 36 (GPIO16) | SD | — |
-| Power | pin 2 (5V) / pin 1 (3.3V) | VIN (pin 2) | VDD (pin 1, 3.3V only) |
-| Ground | pins 34 and 39 | GND (pin 34) | GND and L/R (pin 39) |
-
-Tying the mic's L/R pin to ground makes it the left channel. Leave the amp's GAIN pin unconnected for 9 dB; tie it to GND through a 100 kΩ resistor for 15 dB if the speaker is too quiet.
+The speaker runs from the **HiFiBerry Amp4 Pro** and the mic is a **USB mini mic dongle**, so nothing is wired to the Pi's pins by hand. See the [wiring diagram](wiring.md#2-room-station-x7).
 
 **Enable and test:**
 
@@ -126,25 +116,37 @@ Tying the mic's L/R pin to ground makes it the left channel. Leave the amp's GAI
 
 ```ini
 dtparam=audio=off
-dtoverlay=googlevoicehat-soundcard
+display_auto_detect=0
+force_eeprom_read=0
+dtoverlay=hifiberry-amp4pro,slave
 ```
 
-2. Reboot, then confirm the card appears for both playback and capture (it shows as `sndrpigooglevoi`):
+On the Pi 5 the Amp4 Pro must run as clock slave. `force_eeprom_read=0` stops the firmware loading the HAT's own (non-slave) overlay from its EEPROM.
+
+2. Reboot, then confirm the Amp4 Pro appears for playback and the USB mic for capture:
 
 ```bash
-aplay -l
-arecord -l
+aplay -l        # HiFiBerry card
+arecord -l      # USB microphone
 ```
 
-3. Test the speaker, then record 5 seconds and play it back:
+3. Cap the amp's digital volume. On 22V the Amp4 Pro can far exceed the speaker's 8W maximum, so keep 100% in software safe (replace `1` with the HiFiBerry card number from `aplay -l`):
 
 ```bash
-speaker-test -D plughw:CARD=sndrpigooglevoi -c 2 -t wav -l 1
-arecord -D plughw:CARD=sndrpigooglevoi -c 2 -r 48000 -f S32_LE -d 5 test.wav
-aplay -D plughw:CARD=sndrpigooglevoi test.wav
+amixer -c 1 sset Digital -- -10dB
+sudo alsactl store 1
 ```
 
-If the card does not appear on the Pi 5, or capture is silent, use `dtoverlay=max98357a` for the speaker alone and a small USB microphone for input. Everything after this step works the same either way.
+4. Test the speaker, then record 5 seconds and play it back:
+
+```bash
+speaker-test -D plughw:CARD=sndrpihifiberry -c 2 -t wav -l 1
+arecord -l | grep -i usb                      # note the USB mic's card number, e.g. 2
+arecord -D plughw:2 -f S16_LE -r 48000 -d 5 test.wav
+aplay -D plughw:CARD=sndrpihifiberry test.wav
+```
+
+The speaker is on the Amp4 Pro's left channel, so `speaker-test` only sounds on the "Front Left" step.
 
 ## Step 4: Set up PipeWire with echo cancellation
 
@@ -158,7 +160,7 @@ sudo loginctl enable-linger pi
 sudo reboot
 ```
 
-2. Find the real speaker and mic names (look for `googlevoicehat` in each list):
+2. Find the real speaker and mic names (the HiFiBerry for the speaker, the USB device for the mic):
 
 ```bash
 pactl list short sinks
@@ -219,7 +221,7 @@ wpctl status
 5. Test: play a sound through the speaker while recording, then listen back. The played sound should be mostly gone from the recording while your voice stays clear.
 
 ```bash
-paplay /usr/share/sounds/alsa/Front_Center.wav & parecord --device=ec_source -d 6 ec-test.wav
+paplay /usr/share/sounds/alsa/Front_Center.wav & timeout -s INT 6 parecord --device=ec_source ec-test.wav
 paplay ec-test.wav
 ```
 
@@ -390,7 +392,7 @@ Tick off every check on the first station before cloning; a fault found now is f
 
 - [ ] Pull the power and restore it: the dashboard appears on its own within about a minute
 - [ ] Touch works across the whole screen, and the screen dims after 2 minutes idle
-- [ ] Speaker test and mic recording are clear (Step 3)
+- [ ] Speaker test and mic recording are clear (Step 3), and `vcgencmd get_throttled` returns `0x0` with the screen bright and audio playing
 - [ ] Echo test: the played sound is mostly gone from the recording (Step 4)
 - [ ] `pjsip show endpoints` on the hub shows the extension as available
 - [ ] A call from another extension auto-answers and both sides hear each other hands-free without echo
@@ -425,18 +427,14 @@ sudo reboot
 ## Installing the master station
 
 Use the same script and answer **master** to the first question. The steps and
-settings are the same as a room except for these:
+settings are the same as a room, including the Amp4 Pro audio overlay, HDMI audio off, `PSU_MAX_CURRENT=5000` and a 90° screen rotation, except for these:
 
 | | Room | Master |
 | --- | --- | --- |
-| Display overlay | `vc4-kms-dsi-ili9881-7inch` | `vc4-kms-dsi-ili79600-10-1inch` (Touch Display 2, 10.1") |
-| Audio overlay | `googlevoicehat-soundcard` (or `max98357a` with a USB mic) | `hifiberry-amp4pro,slave`, with HDMI audio off (`vc4-kms-v3d,noaudio`), display auto-detect off (`display_auto_detect=0`) and the HAT's own overlay not auto-loaded (`force_eeprom_read=0`) |
-| Microphone | INMP441 on I2S (or USB) | reSpeaker Flex XVF3800 over USB |
-| Echo cancel | MAX98357A out + INMP441 in | Amp4 Pro out + reSpeaker in |
-| Speaker volume | 90% | 90%, with the Amp4 Pro's own **Digital** level capped at -12 dB so the small speakers can't be overdriven |
+| Display overlay | `vc4-kms-dsi-ili9881-7inch` (or `5inch`) | `vc4-kms-dsi-ili79600-10-1inch` (Touch Display 2, 10.1") |
+| Microphone | USB mini mic dongle | reSpeaker Flex XVF3800 over USB |
+| Amp4 Pro **Digital** cap | -10 dB (one 5W speaker) | -12 dB (two 3W speakers in series per side) |
 | Defaults | extension 2xx, auto-answer on | extension 200, Master, auto-answer off |
-| `PSU_MAX_CURRENT=5000` | Only with a 5A buck | Yes: the Amp4 Pro supplies 5A |
-| Screen rotation | 0 (portrait) | 90 (landscape; the 10.1" panel is portrait out of the box). The touch rotation is set to match. Use 270 if the picture is upside down |
 | Page zoom (`KIOSK_SCALE`) | 1 | 1.5, so Home Assistant's cards are finger-sized on the 1920-pixel screen |
 
 If the ribbon is in the Pi's **CAM/DISP 0** port, the script adds `,dsi0` to the
@@ -444,8 +442,7 @@ display overlay, the same as for a room (it asks which port you used).
 
 **Already ran the room version on the master?** Copy the new script over and run
 it again. When it asks *"Only change room / hostname / SIP extension?"*, answer
-**No**, then choose **master**. It replaces the 7" display and room audio
-settings, and comments out any display or audio `dtoverlay=` lines you added by
+**No**, then choose **master**. It replaces the room's display settings, and comments out any display or audio `dtoverlay=` lines you added by
 hand, so they don't clash. Check the result with:
 
 ```bash
@@ -456,19 +453,21 @@ The **Boot config** section should show the 10.1" display overlay and
 `hifiberry-amp4pro,slave` and HDMI audio off as **OK**, and the sound card list should include the
 HiFiBerry and the reSpeaker.
 
-To raise or lower the master's speaker limit, add `MASTER_AMP_DB=-6dB` (louder)
-or `MASTER_AMP_DB=-18dB` (quieter) to `~/.config/intercom-room.conf`, then run
-`intercom-room-setup --audio`.
+To raise or lower a station's speaker limit, add `AMP_DB=-6dB` (louder)
+or `AMP_DB=-18dB` (quieter) to `~/.config/intercom-room.conf`, then run
+`intercom-room-setup --audio`. Don't go above about -8 dB on a room: the
+speaker is rated 5W (8W max).
 
 ### Rotating the screen
 
-The 10.1" panel is natively portrait (1200 x 1920), so the master turns it
-landscape in two places:
+Every Touch Display 2 panel is natively portrait, and every station mounts it
+landscape, so the installer turns it in two places:
 
 - **Picture:** `kiosk.sh` runs `wlr-randr --output DSI-1 --transform 90` inside
   cage before Chromium starts.
 - **Touch:** the display overlay gets matching touch options, e.g.
-  `dtoverlay=vc4-kms-dsi-ili79600-10-1inch,swapxy,invy` for 90 (checked on the master).
+  `,swapxy,invy` for 90 (checked on the master's 10.1"). If touches land in the
+  wrong spot on a 7" or 5", see the table below.
 
 To change it later, run `intercom-room-setup --rotate` and reboot.
 
@@ -543,3 +542,18 @@ It doesn't reinstall packages or re-detect the audio. For a new audio setup, run
 
 `intercom-room-setup --status` shows which version is installed on the first line.
 
+
+### Moving an existing room to the Amp4 Pro and USB mic (v2.20)
+
+From v2.20 every room uses the HiFiBerry Amp4 Pro and a USB mini mic, mounted in a
+landscape faceplate. On a room set up with an older version, after fitting the new
+hardware:
+
+```bash
+cd ~/raspberry-intercom && git pull
+intercom-room-setup --update     # Amp4 Pro overlay, USB mic, HDMI audio off
+intercom-room-setup --psu        # answer yes: the Amp4 Pro supplies 5A
+intercom-room-setup --rotate     # 90 for the landscape faceplate (270 if upside down)
+sudo reboot
+intercom-room-setup --audio      # finds the Amp4 Pro and the USB mic, caps the amp at -10 dB
+```

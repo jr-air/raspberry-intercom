@@ -1,56 +1,54 @@
-# Room faceplate, 5" landscape (Raspberry Pi Touch Display 2, 5", turned sideways)
+# Room faceplate, 5" landscape
 
-A landscape version of the [5" room faceplate](../room-faceplate-5in/README.md): the
-same 5" Touch Display 2, turned 90° so the picture is 1280 × 720. It fits the same
-wall box (screws 167 mm apart, 108 × 146 mm opening) and uses the same Amazon
-speaker (27 × 30 × 15 mm, ears 37 mm apart), round INMP441 mic mount and MAX98357A amp.
+The standard room faceplate for the 5" screen. It's the 5" version of the
+[7" landscape faceplate](../room-faceplate-7in-landscape/README.md), with the same parts:
 
-**Bezel 155 × 186 mm**, the shortest that still covers the wall-box screws (the
-portrait 5" is 155 × 203, the 7" is 155 × 248). The glass sits 12 mm from the top,
-as on the 7". The 82 mm strip below it has the speaker in the middle, with the amp
-and mic side by side to its right. The speaker sits inside the wall-box opening and
-above the bottom screw, so the back plate needs no speaker opening.
+- **Screen:** Raspberry Pi Touch Display 2, 5", turned sideways (1280 × 720), with the Pi 5 on its back and a **HiFiBerry Amp4 Pro** stacked on the Pi.
+- **Speaker:** PUI Audio AS09008PO-11-R (8 Ω, 5 W rated / 8 W max), screwed to the bezel through its own slots.
+- **Mic:** a USB mini mic dongle behind a mic port.
 
-The Pi is screwed to the screen's own standoffs with its USB and Ethernet ports
-facing the screen's bottom edge, as Raspberry Pi's instructions say. With the screen
-turned, that edge points right, and the Pi ends up almost centred behind the screen,
-inside the wall-box opening. The screen and Pi can go in either way round (turned
-180°); that only changes the software rotation (see below).
+It is sized for the real wall opening, 123 × 158 mm (assumed centred between the
+two wall screws), with about 90 mm of depth.
 
-Checked for collisions against Raspberry Pi's 5" display STEP model, the mic and amp
-STEP models, the Amazon speaker, a Pi 5 and the wall-box screw heads. The only
-contacts are the intended ones: glass in its frame, carrier on its posts and on the
-screen's back-pan rim, mic board on its sound post, Pi on the screen's standoffs.
-Clearances: Pi to back plate 5.7 mm, carrier to back plate 0.5 mm, amp to back plate 12.3 mm.
+**Bezel 155 × 186 × 20 mm.** The glass is 12 mm from the top. The 82 mm strip
+under the screen has the speaker grille in the middle and the mic port at the
+bottom right. The dongle lies in a channel that runs up the right of the speaker.
+
+Checked for collisions against Raspberry Pi's 5" display STEP model, a Pi 5 +
+Amp4 Pro stack, PUI's STEP model of the speaker, the mic dongle, the wall screw
+heads and the wall around the opening. The only contacts are the intended ones:
+
+- glass in its frame
+- carrier on its posts and on the screen's back-pan rim
+- speaker on its posts
+- foam gasket between the speaker and the bezel
+- dongle under its clip
+
+The Pi stack has 15.7 mm to spare at the top of the opening.
 
 | File | What it is | Print |
 | --- | --- | --- |
-| `room5in-landscape-front-bezel.stl` | Front bezel, 155 × 186 × 20 mm: glass locating frame, carrier posts, speaker frame with grille and ear posts, round mic cup with sound post, amp posts | Face-down on textured PEI |
-| `room5in-landscape-display-carrier.stl` | Frame, 132 × 111 × 4 mm, like the 7" carrier: it presses the screen into the bezel and screws to the four bezel posts. The Pi, its standoffs and the screen's bosses are inside its opening | Flat |
-| `room5in-landscape-wall-back-plate.stl` | Back plate, 149.4 × 180.4 × 12 mm, screws to the wall box | Flat, wall side down |
-| `room5in-landscape-mic-retainer.stl` | Round mic clip, Ø16.3 × 2 mm (same as the 7") | Flat |
-| `room5in-landscape-electronics-shelf.stl` | Shelf for the buck converter with six zip-tie slots (same as the 7") | Flange flat on the bed |
+| `room5in-landscape-front-bezel.stl` | Front bezel, 155 × 186 × 20 mm: glass locating frame, carrier posts, speaker grille and four speaker posts, mic port, dongle channel and clip posts | Face-down on textured PEI |
+| `room5in-landscape-display-carrier.stl` | Frame, 132 × 111 × 4 mm. It presses the screen's back-pan rim into the bezel and screws to four bezel posts. The Pi, its standoffs and the pan's bosses sit in its opening | Flat |
+| `room5in-landscape-wall-back-plate.stl` | Back plate, 149.4 × 180.4 × 12 mm. A 112 × 154 mm cut-out passes the Pi stack and the speaker | Flat, wall side down |
+| `room5in-landscape-mic-dongle-clip.stl` | 31 × 6 × 2 mm bar that holds the dongle in its channel | Flat |
 | `room5in-landscape-faceplate-assembly.step` | All printed parts in place | — |
-| `room5in-landscape-faceplate.f3d` | Editable Autodesk Fusion design (the screen, its Pi standoffs and the Pi are hidden reference bodies) | — |
-| `build-5in-landscape-fusion.py` | The Fusion script that builds the design from scratch (all dimensions at the top) | — |
+| `room5in-landscape-faceplate.f3d` | Editable Fusion design. Reference bodies for the screen, Pi stack, speaker and dongle are hidden | — |
+| `build-5in-landscape-fusion.py` | The Fusion script that builds the design (all dimensions at the top) | — |
 
-## How each part is held
+## Assembly
 
 | Part | Held by |
 | --- | --- |
-| 5" display and Pi | Screw the Pi to the screen's four standoffs first (screws come with the display), so screen and Pi go in as one unit. The glass sits in a locating frame on the back of the bezel (the bezel wall locates the left edge, the frame the other three). The display carrier presses the screen's flat back-pan rim against the bezel and is fixed with 4 × M3 × 8 self-tapping screws into the four bezel posts, heads in counterbores. Nothing sits between the screen and the Pi. |
-| Front bezel | 4 × M3 screws into heat-set inserts in the back plate's bosses (top and bottom, 80 mm apart), as on the 7". |
-| Amazon speaker | In its frame behind the grille, ears screwed to two posts (M2.5 self-tapping into 2.0 mm pilots), wires towards the middle. |
-| Amp | Two Ø5 mm posts between the speaker and the mic, M2 × 5 self-tapping screws, terminal edge up. |
-| Mic board | Same round cup, sound post and retainer as the 7" (header on the mic-chip side, wires soldered to the long pins). |
-| Electronics shelf | 2 × M3 × 6 into heat-set inserts, as on the 7". |
+| Display, Pi and Amp4 Pro | Fit the heatsink to the Pi. Screw the Pi to the screen's four standoffs with its USB/Ethernet ports facing the screen's bottom edge, then fit the Amp4 Pro on the Pi. Wire the display's power lead to the Amp4 Pro's 5V output (see [wiring](../../docs/wiring.md#2-room-station-x7)). The glass sits in a locating frame. The carrier presses the screen's back-pan rim and is fixed with 4 × M3 × 8 self-tapping screws into the bezel posts, heads in counterbores. |
+| Speaker | Solder the wires on first. Stick a 2 mm closed-cell foam strip round the speaker's front lip and set it face-down over the grille, solder tabs to the left. Four Ø6.5 posts in the frame's corners set a 1.5 mm gasket gap. Fix it with 4 × M3 × 5 self-tapping screws through its slots, with small washers. Wire it to the Amp4 Pro's **left** channel. |
+| USB mic dongle | Plug it into a short USB-A extension. Lay it face-down in its channel with the dongle at the bottom (closed) end, over the mic port, and the extension running up and out of the open top end. Screw the clip across the channel, just above the dongle body, with 2 × M2 × 5 self-tapping screws. Route the extension through the back plate cut-out to a Pi USB port. |
+| Front bezel | 4 × M3 screws into heat-set inserts in the back plate's bosses (top and bottom, 80 mm apart). |
+
+The speaker's back is open to the wall cavity. A loose wad of acoustic foam
+behind it cuts how much carries into the room behind. (Setting `BACK_BOX = True`
+in the build script adds an optional closed back box.)
 
 ## Software
 
-- Install with `DISPLAY_SIZE` 5 (the installer asks "7 or 5").
-- At the rotation question, answer **90**. If the picture is upside down (or you
-  mounted the screen the other way round), run `intercom-room-setup --rotate` and
-  choose **270**. The installer sets the matching touch rotation.
-- The room dashboards were laid out for a 720 px wide portrait screen. On a
-  1280 × 720 screen, sections views put the cards in two columns, so check that the
-  view still looks right and doesn't need scrolling.
+Install with `DISPLAY_SIZE` 5 and rotation **90**. If the picture is upside down, use **270**.

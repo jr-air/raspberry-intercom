@@ -2,9 +2,9 @@ import adsk.core, adsk.fusion, math
 
 # ---------------------------------------------------------------------------
 # 7" room bezel, LANDSCAPE (Raspberry Pi Touch Display 2, 7", turned 90 degrees)
-# with a PUI AS09008PO-11-R speaker (90 x 50 x 38.5 mm, 8 ohm 5 W) in a closed
-# back box, a USB mini mic dongle, and no amp board (a HiFiBerry Amp4 Pro sits on
-# the Pi and runs off 22 V, so there is no buck converter and no shelf).
+# with a PUI AS09008PO-11-R speaker (90 x 50 x 38.5 mm, 8 ohm 5 W) screwed to the
+# bezel through its own slots, a USB mini mic dongle, and a HiFiBerry Amp4 Pro on
+# the Pi, which runs off 22 V and also powers the Pi.
 # Model: origin = wall-opening centre (midway between the wall screws), +Z out of
 # the wall, back plate on the wall at Z 0. The wall opening is an open metal mount,
 # 123 x 158 mm, about 90 mm deep to the far side's drywall.
@@ -14,7 +14,7 @@ import adsk.core, adsk.fusion, math
 # i.e. pointing right (+X) here, and sits in the top of the wall opening; the speaker
 # and its back box sit in the bottom of the opening, under the screen.
 # ---------------------------------------------------------------------------
-BACK_BOX = True                               # False: no back box; the speaker screws to four posts through its own slots
+BACK_BOX = False                              # standard: no back box, the speaker screws to four posts through its own slots (True adds a closed back box)
 LCD_Y = 42.0                                  # screen centre
 DZ = 12.98
 GLASS = (-97.6, LCD_Y - 60.12, 91.73, LCD_Y + 60.12)        # x1 y1 x2 y2 (189.33 x 120.24)

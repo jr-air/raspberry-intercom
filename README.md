@@ -2,23 +2,24 @@
 
 A replacement for an M&S Systems MC602 wired home intercom: a touch-screen Raspberry Pi 5 in each room, reusing the existing in-wall wiring for power and Wi-Fi for audio, with Home Assistant and Asterisk on a hub.
 
-- **7 room stations:** Raspberry Pi 5 (4GB) + 7" Touch Display 2, I2S amp and mic, hands-free calls with echo cancellation, a Home Assistant dashboard.
-- **Master:** Raspberry Pi 5 + 10.1" Touch Display 2 with a 2 × 30W HiFiBerry amp and stereo speakers.
+- **7 room stations:** Raspberry Pi 5 (4GB) + 7" or 5" Touch Display 2 in landscape, a HiFiBerry Amp4 Pro driving a PUI AS09008PO speaker, a USB mini mic dongle, hands-free calls with echo cancellation, and a Home Assistant dashboard.
+- **Master:** Raspberry Pi 5 + 10.1" Touch Display 2 with a HiFiBerry Amp4 Pro, stereo speakers and a reSpeaker Flex USB mic array.
 - **Door:** ESP32-S3 with mic, speaker and button.
-- **Power:** 24V DC over one pair of the old intercom cable to each room, stepped down to 5V behind each screen.
+- **Power:** 22V DC over one pair of the old intercom cable to each station. Each Amp4 Pro runs off it and powers its Pi, so there are no buck converters behind the screens.
 
 ## Repository contents
 
 | Path | Contents |
 | --- | --- |
-| [`docs/wiring.md`](docs/wiring.md) | Wiring diagrams: 24V power distribution, room station and master station |
-| [`docs/parts-list.md`](docs/parts-list.md) / [`.csv`](docs/parts-list.csv) | Full parts list with prices (about $2,216 total) |
+| [`docs/wiring.md`](docs/wiring.md) | Wiring diagrams: 22V power distribution, room station and master station |
+| [`docs/parts-list.md`](docs/parts-list.md) / [`.csv`](docs/parts-list.csv) | Full parts list with prices (about $3,013 total) |
 | [`docs/room-station-install.md`](docs/room-station-install.md) | Step-by-step software install for a room station |
 | [`docs/design-notes.md`](docs/design-notes.md) | Why it is built this way: power, audio, cooling, Pi vs ESP32 |
 | [`scripts/install-room-station.sh`](scripts/install-room-station.sh) | One-shot installer for a room station **or the master** (it asks which) |
 | [`hub/`](hub/) | Asterisk set-up on Home Assistant: panel extensions, intercom dialplan, REST user |
 | [`home-assistant/`](home-assistant) | Room panel dashboard for Home Assistant, plus do-not-disturb helpers and intercom scripts |
-| [`cad/room-faceplate/`](cad/room-faceplate) | 3D-printable room faceplate (bezel, display carrier, back plate, speaker and mic retainers, electronics shelf): STL, STEP and Fusion files |
+| [`cad/room-faceplate-7in-landscape/`](cad/room-faceplate-7in-landscape) | 3D-printable room faceplate for the 7" display in landscape (bezel, display carrier, back plate, mic dongle clip): STL, STEP, Fusion files and build script |
+| [`cad/room-faceplate-5in-landscape/`](cad/room-faceplate-5in-landscape) | The same for the 5" display |
 | [`cad/master-faceplate/`](cad/master-faceplate) | 3D-printable master faceplate for the 10.1" display (center bezel, two end caps, display carrier, speaker and mic retainers): STL, STEP and Fusion files |
 
 ## Quick start: one room station
@@ -47,7 +48,7 @@ intercom-room-setup --audio         # re-detect speaker and mic
 | Part | Status |
 | --- | --- |
 | Parts list | Done |
-| Room faceplate | Designed; test-print one before printing all seven |
+| Room faceplates (7" and 5" landscape) | Designed and collision-checked; test-print one before printing all seven |
 | Room install guide and script | Written; not yet tested on hardware |
 | Master faceplate | Designed: 3-piece print, checked against the 10.1" display STEP ([`cad/master-faceplate/`](cad/master-faceplate/)) |
 | Room panel dashboard | Done; call buttons log only until Asterisk is set up |

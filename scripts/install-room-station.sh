@@ -3,10 +3,11 @@
 # install-room-station.sh  -  Intercom station setup for Raspberry Pi 5
 #                             (room stations AND the master station)
 #
-# Room:     Raspberry Pi 5 + Touch Display 2 (7")
-#           MAX98357A I2S amp + INMP441 I2S mic (or a USB mic)
+# Room:     Raspberry Pi 5 + Touch Display 2 (7" or 5", landscape)
+#           HiFiBerry Amp4 Pro + USB mini mic dongle
 # Master:   Raspberry Pi 5 + Touch Display 2 (10.1")
 #           HiFiBerry Amp4 Pro + reSpeaker Flex XVF3800 (USB mic)
+# Every station runs off 22 V through its Amp4 Pro, which also powers the Pi.
 # Software: Pi OS Lite 64-bit, cage + Chromium kiosk, PipeWire echo cancel,
 #           baresip SIP client registered to Asterisk on the hub.
 #
@@ -32,7 +33,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.19"
+SCRIPT_VERSION="2.20"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 ORIG_ARGS=("$@")   # kept for handing over to a newer checkout copy
 CONF="$HOME/.config/intercom-room.conf"
@@ -91,6 +92,7 @@ load_conf() {
   [[ -f $CONF ]] || die "No configuration found at $CONF. Run the full install first."
   # shellcheck source=/dev/null
   source "$CONF"
+  MIC_TYPE=usb          # every station uses a USB microphone
 }
 
 save_conf() {
@@ -120,7 +122,7 @@ save_conf() {
     printf 'VOLUME_API=%q\n'    "$VOLUME_API"
     printf 'VOLUME_PORT=%q\n'   "$VOLUME_PORT"
     printf 'VOLUME_TOKEN=%q\n'  "$VOLUME_TOKEN"
-    if [[ -n ${MASTER_AMP_DB:-} ]]; then printf 'MASTER_AMP_DB=%q\n' "$MASTER_AMP_DB"; fi
+    if [[ -n ${AMP_DB:-} ]]; then printf 'AMP_DB=%q\n' "$AMP_DB"; fi
     if [[ -n ${BROWSER_ID:-} ]]; then printf 'BROWSER_ID=%q\n' "$BROWSER_ID"; fi
   } > "$CONF"
   chmod 600 "$CONF"
@@ -132,7 +134,7 @@ is_master() { [[ ${STATION_TYPE:-room} == master ]]; }
 ask_type() {
   echo
   echo "${c_bold}Station type${c_off}"
-  echo "  room   - 7\" display, MAX98357A amp, INMP441 or USB mic"
+  echo "  room   - 7\" or 5\" display (landscape), HiFiBerry Amp4 Pro, USB mini mic"
   echo "  master - 10.1\" display, HiFiBerry Amp4 Pro, reSpeaker Flex USB mic"
   while :; do
     STATION_TYPE=$(ask "Is this a room or the master station? (room/master)" "${STATION_TYPE:-room}")
@@ -194,13 +196,11 @@ ask_identity() {
 ask_hardware() {
   echo
   echo "${c_bold}Hardware${c_off}"
+  MIC_TYPE=usb
   if is_master; then
-    MIC_TYPE=usb
     echo "Master: HiFiBerry Amp4 Pro speaker output, reSpeaker Flex USB microphone."
-  elif yesno "Microphone is the INMP441 on the I2S pins? (No = USB microphone)" "$([[ ${MIC_TYPE:-i2s} == i2s ]] && echo y || echo n)"; then
-    MIC_TYPE=i2s
   else
-    MIC_TYPE=usb
+    echo "Room: HiFiBerry Amp4 Pro speaker output (left channel), USB mini microphone."
   fi
   if ! is_master; then
     while :; do
@@ -219,12 +219,11 @@ ask_hardware() {
 
 ask_rotation() {
   local def=${DISPLAY_ROTATE:-}
-  [[ -z $def ]] && { is_master && def=90 || def=0; }
+  [[ -z $def ]] && def=90
   echo
   echo "${c_bold}Screen rotation${c_off}"
-  echo "The 10.1\" display is portrait (1200x1920) out of the box; the master mounts it"
-  echo "landscape, so it needs 90 or 270. Rooms are portrait: 0 (or 180 if upside down),"
-  echo "except the 5\" landscape faceplate: 90 or 270."
+  echo "Touch Display 2 screens are portrait out of the box; every station mounts its"
+  echo "screen landscape, so it needs 90 or 270."
   echo "If the picture comes out upside down, run: $INSTALL_PATH --rotate"
   while :; do
     DISPLAY_ROTATE=$(ask "Rotation in degrees (0, 90, 180, 270)" "$def")
@@ -261,12 +260,10 @@ touch_params() {
 ask_psu() {
   echo
   echo "${c_bold}Power supply limit (PSU_MAX_CURRENT=5000)${c_off}"
-  if is_master; then
-    echo "The master is powered through the HiFiBerry Amp4 Pro, whose 5V regulator is"
-    echo "rated for 5A, so yes is the right answer unless you power it another way."
-  fi
-  echo "A plain 5V feed (buck converter + USB-C pigtail or GPIO pins) cannot tell the"
-  echo "Pi 5 how much current it can supply, so the Pi assumes 3A, shows low-power"
+  echo "Every station is powered through its HiFiBerry Amp4 Pro, whose 5V regulator is"
+  echo "rated for 5A, so yes is the right answer unless you power it another way."
+  echo "Power fed in through the GPIO pins cannot tell the Pi 5 how much current it"
+  echo "can supply, so the Pi assumes 3A, shows low-power"
   echo "warnings and limits its USB ports to 600 mA. Setting PSU_MAX_CURRENT=5000 in"
   echo "the bootloader tells the Pi it has a full 5A supply."
   echo "${c_yellow}WARNING:${c_off} only say yes if this station's 5V comes from a converter really"
@@ -274,7 +271,7 @@ ask_psu() {
   echo "more than it can give, and can brown out, corrupt the SD card or overheat the"
   echo "converter. If unsure, say no - the station still works, with harmless warnings."
   local def_psu=${PSU_5A:-}
-  [[ -z $def_psu ]] && { is_master && def_psu=yes || def_psu=no; }
+  [[ -z $def_psu ]] && def_psu=yes
   if yesno "Is this station powered by a 5A (or larger) 5V supply?" "$([[ $def_psu == yes ]] && echo y || echo n)"; then
     PSU_5A=yes
   else
@@ -341,35 +338,33 @@ write_boot_config() {
   sudo sed -i 's/^dtparam=audio=on/dtparam=audio=off/' "$BOOTCFG"
   # Display/audio overlays added by hand (e.g. while troubleshooting) would
   # clash with the managed block below, so comment them out.
-  sudo sed -i -E 's/^(dtoverlay=(vc4-kms-dsi-|googlevoicehat-soundcard|max98357a|hifiberry-).*)$/# \1   # replaced by the intercom block below/' "$BOOTCFG"
+  # (any display overlay, and any other I2S sound overlay, which would fight the
+  # Amp4 Pro for the I2S pins)
+  sudo sed -i -E '/^dtoverlay=vc4-kms-v3d/! s/^(dtoverlay=(vc4-kms-dsi-|hifiberry-|[a-z0-9-]*(sound|audio|dac|amp|max98)[a-z0-9,=-]*).*)$/# \1   # replaced by the intercom block below/' "$BOOTCFG"
 
   local display_overlay audio_overlay
   if is_master; then
     display_overlay="vc4-kms-dsi-ili79600-10-1inch"   # Touch Display 2, 10.1"
-    # Pi 5: the I2S clock mode is fixed in the overlay, so the Amp4 Pro must
-    # be told to run as clock slave, and HDMI audio must be off.
-    audio_overlay="hifiberry-amp4pro,slave"
-    sudo sed -i -E 's/^dtoverlay=vc4-kms-v3d$/dtoverlay=vc4-kms-v3d,noaudio/' "$BOOTCFG"
-    # The 10.1" screen and the Amp4 Pro are set up by the overlays below, so
-    # stop the firmware from guessing the display and from loading the HAT's
-    # own (non-slave) overlay from its EEPROM.
-    sudo sed -i -E 's/^display_auto_detect=1/display_auto_detect=0/' "$BOOTCFG"
   else
     display_overlay="vc4-kms-dsi-ili9881-${DISPLAY_SIZE:-7}inch"   # Touch Display 2, 7" or 5"
-    audio_overlay="googlevoicehat-soundcard"
-    [[ $MIC_TYPE == usb ]] && audio_overlay="max98357a"
   fi
+  # Pi 5: the I2S clock mode is fixed in the overlay, so the Amp4 Pro must be
+  # told to run as clock slave, and HDMI audio must be off.
+  audio_overlay="hifiberry-amp4pro,slave"
+  sudo sed -i -E 's/^dtoverlay=vc4-kms-v3d$/dtoverlay=vc4-kms-v3d,noaudio/' "$BOOTCFG"
+  # The screen and the Amp4 Pro are set up by the overlays below, so stop the
+  # firmware from guessing the display and from loading the HAT's own
+  # (non-slave) overlay from its EEPROM.
+  sudo sed -i -E 's/^display_auto_detect=1/display_auto_detect=0/' "$BOOTCFG"
   [[ $DSI_PORT == 0 ]] && display_overlay+=",dsi0"
   display_overlay+=$(touch_params)
 
   {
     echo "# >>> intercom-room (managed by intercom-room-setup - edit with the script)"
     echo "[all]"
-    if is_master; then
-      grep -q '^display_auto_detect=0' "$BOOTCFG" || echo "display_auto_detect=0"
-      echo "force_eeprom_read=0"
-    fi
-    grep -q '^dtoverlay=vc4-kms-v3d' "$BOOTCFG" || { if is_master; then echo "dtoverlay=vc4-kms-v3d,noaudio"; else echo "dtoverlay=vc4-kms-v3d"; fi; }
+    grep -q '^display_auto_detect=0' "$BOOTCFG" || echo "display_auto_detect=0"
+    echo "force_eeprom_read=0"
+    grep -q '^dtoverlay=vc4-kms-v3d' "$BOOTCFG" || echo "dtoverlay=vc4-kms-v3d,noaudio"
     echo "dtoverlay=$display_overlay"
     grep -q '^dtparam=audio=off' "$BOOTCFG" || echo "dtparam=audio=off"
     echo "dtoverlay=$audio_overlay"
@@ -752,20 +747,19 @@ detect_and_write_audio() {
 
   local sink="" src=""
   for _ in $(seq 1 30); do
-    # Speaker: the on-board I2S card (MAX98357A or Amp4 Pro), never HDMI and
-    # never the USB mic's own playback device.
+    # Speaker: the Amp4 Pro, never HDMI and never the USB mic's own playback
+    # device.
     sink=$(pactl list short sinks | awk '{print $2}' | grep '^alsa_output' | grep -vi hdmi | grep -vi usb | head -n1 || true)
     [[ -z $sink ]] && sink=$(pactl list short sinks | awk '{print $2}' | grep '^alsa_output' | grep -vi hdmi | head -n1 || true)
-    if [[ $MIC_TYPE == usb ]]; then
-      src=$(pactl list short sources | awk '{print $2}' | grep '^alsa_input' | grep -iE 'respeaker|xvf|seeed' | head -n1 || true)
-      [[ -z $src ]] && src=$(pactl list short sources | awk '{print $2}' | grep '^alsa_input' | grep -i usb | head -n1 || true)
-    fi
+    # Mic: the USB microphone (the master's reSpeaker first if present).
+    src=$(pactl list short sources | awk '{print $2}' | grep '^alsa_input' | grep -iE 'respeaker|xvf|seeed' | head -n1 || true)
+    [[ -z $src ]] && src=$(pactl list short sources | awk '{print $2}' | grep '^alsa_input' | grep -i usb | head -n1 || true)
     [[ -z $src ]] && src=$(pactl list short sources | awk '{print $2}' | grep '^alsa_input' | head -n1 || true)
     [[ -n $sink && -n $src ]] && break
     sleep 2
   done
-  [[ -n $sink ]] || die "No speaker found. Check the amp wiring and that 'aplay -l' lists a card."
-  [[ -n $src  ]] || die "No microphone found. Check the mic wiring and that 'arecord -l' lists a card."
+  [[ -n $sink ]] || die "No speaker found. Check that the Amp4 Pro is seated and that 'aplay -l' lists it."
+  [[ -n $src  ]] || die "No microphone found. Check that the USB mic is plugged in and that 'arecord -l' lists it."
   echo "Speaker: $sink"
   echo "Mic:     $src"
 
@@ -817,19 +811,20 @@ EOF
   pactl set-default-sink ec_sink
   pactl set-default-source ec_source
   pactl set-sink-volume ec_sink 90% || true
-  is_master && limit_master_amp
+  limit_amp
 
   systemctl --user restart baresip.service || true
   touch "$AUDIO_DONE"
   echo "Audio setup complete."
 }
 
-# The Amp4 Pro can deliver about 30W per channel, far more than the master's
-# speakers can take (two 3W PUI speakers in series per side). Cap its digital
-# volume so that 100% in software stays safe. Raise MASTER_AMP_DB in the .conf
-# (e.g. -9dB) if you need more.
-limit_master_amp() {
-  local card db=${MASTER_AMP_DB:--12dB}
+# On 22V the Amp4 Pro can deliver about 30W per channel, far more than the
+# speakers can take: the master's two 3W PUI speakers in series per side, or a
+# room's 5W (8W max) PUI AS09008PO. Cap its digital volume so that 100% in
+# software stays safe. Raise AMP_DB in the .conf (e.g. -9dB) if you need more.
+limit_amp() {
+  local card db
+  if is_master; then db=${AMP_DB:-${MASTER_AMP_DB:--12dB}}; else db=${AMP_DB:--10dB}; fi
   card=$(aplay -l 2>/dev/null | awk -F'[ :]' '/hifiberry/ {print $2; exit}')
   if [[ -z $card ]]; then
     warn "HiFiBerry card not found in 'aplay -l' - is dtoverlay=hifiberry-amp4pro,slave active?"
@@ -1020,22 +1015,19 @@ show_status() {
   echo "Dashboard: $DASHBOARD_URL"
   echo
   echo "${c_bold}Boot config${c_off} (display + audio overlays)"
-  grep -nE '^[[:space:]]*#?[[:space:]]*dtoverlay=(vc4-kms-dsi-|googlevoicehat|max98357a|hifiberry)' "$BOOTCFG" 2>/dev/null | sed 's/^/  /' || echo "  none found"
-  local want_disp want_audio
-  if is_master; then want_disp=ili79600-10-1inch; want_audio="hifiberry-amp4pro,slave"
-  else want_disp=ili9881-${DISPLAY_SIZE:-7}inch; want_audio=$([[ ${MIC_TYPE:-i2s} == usb ]] && echo max98357a || echo googlevoicehat-soundcard); fi
+  grep -nE '^[[:space:]]*#?[[:space:]]*dtoverlay=(vc4-kms-dsi-|hifiberry)' "$BOOTCFG" 2>/dev/null | sed 's/^/  /' || echo "  none found"
+  local want_disp want_audio="hifiberry-amp4pro,slave"
+  if is_master; then want_disp=ili79600-10-1inch; else want_disp=ili9881-${DISPLAY_SIZE:-7}inch; fi
   grep -q "^dtoverlay=vc4-kms-dsi-$want_disp" "$BOOTCFG" 2>/dev/null \
     && echo "  Display overlay: OK ($want_disp)" || echo "  Display overlay: ${c_yellow}expected $want_disp${c_off}"
   grep -q "^dtoverlay=$want_audio" "$BOOTCFG" 2>/dev/null \
     && echo "  Audio overlay:   OK ($want_audio)" || echo "  Audio overlay:   ${c_yellow}expected $want_audio${c_off}"
-  if is_master; then
-    grep -qE '^dtoverlay=vc4-kms-v3d.*noaudio' "$BOOTCFG" 2>/dev/null \
-      && echo "  HDMI audio:      OK (off)" || echo "  HDMI audio:      ${c_yellow}expected dtoverlay=vc4-kms-v3d,noaudio${c_off}"
-    grep -q '^display_auto_detect=0' "$BOOTCFG" 2>/dev/null \
-      && echo "  Display detect:  OK (off)" || echo "  Display detect:  ${c_yellow}expected display_auto_detect=0${c_off}"
-    grep -qE '^(force_eeprom_read=0|dtoverlay=[[:space:]]*$)' "$BOOTCFG" 2>/dev/null \
-      && echo "  HAT auto-load:   OK (off)" || echo "  HAT auto-load:   ${c_yellow}expected force_eeprom_read=0${c_off}"
-  fi
+  grep -qE '^dtoverlay=vc4-kms-v3d.*noaudio' "$BOOTCFG" 2>/dev/null \
+    && echo "  HDMI audio:      OK (off)" || echo "  HDMI audio:      ${c_yellow}expected dtoverlay=vc4-kms-v3d,noaudio${c_off}"
+  grep -q '^display_auto_detect=0' "$BOOTCFG" 2>/dev/null \
+    && echo "  Display detect:  OK (off)" || echo "  Display detect:  ${c_yellow}expected display_auto_detect=0${c_off}"
+  grep -qE '^(force_eeprom_read=0|dtoverlay=[[:space:]]*$)' "$BOOTCFG" 2>/dev/null \
+    && echo "  HAT auto-load:   OK (off)" || echo "  HAT auto-load:   ${c_yellow}expected force_eeprom_read=0${c_off}"
   echo "  Sound cards:"; aplay -l 2>/dev/null | grep '^card' | sed 's/^/    /' || true
   echo
   echo "${c_bold}Audio${c_off}"
