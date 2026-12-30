@@ -29,10 +29,9 @@ PAN_Z = -2.48 + DZ                            # the screen's flat back pan (carr
 CAR_T = 4.0
 OPEN = (-61.5, -79.0, 61.5, 79.0)             # wall opening
 CUT = (-56.0, -77.0, 56.0, 77.0)              # back plate cut-out (inside the opening)
-# the cut-out widened on the Pi's USB side (+X, right seen from the front, left seen
-# from the wall side) out to the display carrier opening's edge, over the height of
-# the carrier opening only, for the USB cables
-USB_NOTCH = (56.0 - 0.01, 3.5, 58.2, 67.0)
+# the cut-out widened on the USB cable side (-X, left seen from the front) out to the
+# display carrier opening's edge, over the height of the carrier opening only
+USB_NOTCH = (-61.0, 3.5, -56.0 + 0.01, 67.0)
 
 
 def M(xs, ys):

@@ -34,7 +34,7 @@ wall.
 | --- | --- | --- |
 | `room7in-landscape-front-bezel.stl` | Front bezel, 202 × 207 × 20 mm: glass locating frame, carrier posts, speaker grille and four speaker posts, mic port, dongle channel and clip posts | Face-down on textured PEI |
 | `room7in-landscape-display-carrier.stl` | Frame, 156 × 140 × 4 mm. It presses the screen's four mounting tabs into the bezel and screws to four bezel posts. The Pi, its standoffs and the display cable sit in its opening | Flat |
-| `room7in-landscape-wall-back-plate.stl` | Back plate, 196 × 202 × 12 mm, screws to the wall mount. A 112 × 154 mm cut-out passes the Pi stack and the speaker. On the Pi's USB side it widens by 6 mm, out to the carrier opening's edge and over the carrier opening's height only, to make room for the USB cables | Flat, wall side down |
+| `room7in-landscape-wall-back-plate.stl` | Back plate, 196 × 202 × 12 mm, screws to the wall mount. A 112 × 154 mm cut-out passes the Pi stack and the speaker. On the left (seen from the front), where the USB cables run, it widens by 10 mm, out to the carrier opening's edge and over the carrier opening's height only, to make room for the USB cables | Flat, wall side down |
 | `room7in-landscape-mic-dongle-clip.stl` | 8 × 36 × 2 mm bar that holds the dongle against the mic port | Flat |
 | `room7in-landscape-faceplate-assembly.step` | All printed parts in place | — |
 | `room7in-landscape-faceplate.f3d` | Editable Autodesk Fusion design. Reference bodies for the screen, Pi stack, speaker and dongle are hidden | — |
