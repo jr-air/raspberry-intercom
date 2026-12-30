@@ -27,6 +27,10 @@ TAB_Z = -4.44 + DZ                            # the screen's four mounting tabs 
 CAR_T = 4.0
 OPEN = (-61.5, -79.0, 61.5, 79.0)             # wall opening
 CUT = (-56.0, -77.0, 56.0, 77.0)              # back plate cut-out (inside the opening)
+# the cut-out widened on the Pi's USB side (+X, right seen from the front, left seen
+# from the wall side) out to the display carrier opening's edge, over the height of
+# the carrier opening only, for the USB cables
+USB_NOTCH = (56.0 - 0.01, 11.0, 62.0, 73.0)
 
 
 def M(xs, ys):
@@ -283,6 +287,9 @@ def run(_context: str):
     s = sketch(zplane(0), 'Pi, speaker and cable cut-out')
     rect(s, *CUT)
     ext(profs(s), 4, OP_CUT, 'Pi, speaker and cable cut-out', bp)
+    s = sketch(zplane(0), 'USB cable notch (to the carrier opening edge)')
+    rect(s, *USB_NOTCH)
+    ext(profs(s), 4, OP_CUT, 'USB cable notch', bp)
     s = sketch(zplane(0), 'Wall screw holes 167mm')
     for y in (83.5, -83.5):
         circle(s, 0, y, 4.5)

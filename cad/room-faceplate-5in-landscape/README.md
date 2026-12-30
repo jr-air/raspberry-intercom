@@ -30,7 +30,7 @@ The Pi stack has 15.7 mm to spare at the top of the opening.
 | --- | --- | --- |
 | `room5in-landscape-front-bezel.stl` | Front bezel, 155 × 186 × 20 mm: glass locating frame, carrier posts, speaker grille and four speaker posts, mic port, dongle channel and clip posts | Face-down on textured PEI |
 | `room5in-landscape-display-carrier.stl` | Frame, 132 × 111 × 4 mm. It presses the screen's back-pan rim into the bezel and screws to four bezel posts. The Pi, its standoffs and the pan's bosses sit in its opening | Flat |
-| `room5in-landscape-wall-back-plate.stl` | Back plate, 149.4 × 180.4 × 12 mm. A 112 × 154 mm cut-out passes the Pi stack and the speaker | Flat, wall side down |
+| `room5in-landscape-wall-back-plate.stl` | Back plate, 149.4 × 180.4 × 12 mm. A 112 × 154 mm cut-out passes the Pi stack and the speaker. On the Pi's USB side it widens by 2.2 mm, out to the carrier opening's edge and over the carrier opening's height only, to make room for the USB cables | Flat, wall side down |
 | `room5in-landscape-mic-dongle-clip.stl` | 31 × 6 × 2 mm bar that holds the dongle in its channel | Flat |
 | `room5in-landscape-faceplate-assembly.step` | All printed parts in place | — |
 | `room5in-landscape-faceplate.f3d` | Editable Fusion design. Reference bodies for the screen, Pi stack, speaker and dongle are hidden | — |
