@@ -8,7 +8,7 @@ import adsk.core, adsk.fusion, math
 # Model: origin = wall-opening centre (midway between the wall screws), +Z out of
 # the wall, back plate on the wall at Z 0. The wall opening is an open metal mount,
 # 123 x 158 mm, about 90 mm deep to the far side's drywall.
-# Screen turned so its native top points left (-X): model (x, y) = (-ys, xs + LCD_Y),
+# Screen turned sideways; see M() below for how its back is placed,
 # Z = zs + 12.98 (glass front at Z 18). The Pi is on the screen's standoffs with its
 # USB/Ethernet ports facing the screen's native bottom (Raspberry Pi's instructions),
 # i.e. pointing right (+X) here, and sits in the top of the wall opening; the speaker
@@ -32,13 +32,19 @@ CUT = (-56.0, -77.0, 56.0, 77.0)              # back plate cut-out (inside the o
 USB_NOTCH = (-66.0, 11.0, -56.0 + 0.01, 73.0)
 
 
+# As built (measured on the printed faceplate: 48.4 mm from the glass's left edge to
+# the Ethernet jack): the screen sits the other way round from the STEP's native top --
+# the Pi's USB/Ethernet end is on the LEFT seen from the front -- and the glass frame
+# locates the glass, which puts the screen centre 5.87 mm left (the glass border is
+# 5.87 mm wider at one end). M() places the back pan, tabs and Pi standoffs that way.
+SHIFT_X = -5.87
 def M(xs, ys):
-    """native screen STEP coordinates -> model X, Y"""
-    return (-ys, xs + LCD_Y)
+    """native screen STEP coordinates -> model X, Y (as built)"""
+    return (ys + SHIFT_X, LCD_Y - xs)
 
 
 PI_STANDOFFS = [M(x, y) for x in (-24.5, 24.5) for y in (-17.275, 40.725)]
-PI_BOX = (-44.23, LCD_Y - 28.0, 40.77, LCD_Y + 28.0)        # Pi 5, USB end towards +X
+PI_BOX = (-40.775 + SHIFT_X, LCD_Y - 28.0, 44.225 + SHIFT_X, LCD_Y + 28.0)   # Pi 5, USB/Ethernet end towards -X (left)
 PI_ZTOP = -9.94 + DZ                                        # standoff ends = Pi board (Z 3.04)
 PI_ZBOT = -24.0                                             # Pi 5 + Amp4 Pro stack
 POSTS = [(70.0, 108.0), (-70.0, 108.0), (70.0, -24.5), (-70.0, -24.5)]

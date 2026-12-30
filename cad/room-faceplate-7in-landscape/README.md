@@ -17,7 +17,9 @@ under the screen has the speaker grille in the middle and the mic port on the
 right.
 
 Checked for collisions against Raspberry Pi's 7" display STEP model (including its
-back pan, mounting tabs and Pi standoffs), a Pi 5 + Amp4 Pro stack, PUI's STEP model
+back pan, mounting tabs and Pi standoffs, placed as built and confirmed by measurement:
+the Pi's USB/Ethernet end is on the left seen from the front, 48.4 mm from the glass's
+left edge), a Pi 5 + Amp4 Pro stack, PUI's STEP model
 of the speaker, the mic dongle, the wall screw heads and the wall around the
 opening. The only contacts are the intended ones:
 
@@ -27,7 +29,7 @@ opening. The only contacts are the intended ones:
 - foam gasket between the speaker and the bezel
 - dongle under its clip
 
-The Pi stack clears the back plate by 7 mm. The speaker reaches 21.4 mm into the
+The Pi's USB/Ethernet jacks clear the back plate's original cut-out edge by 7 mm; the left widening adds room for the USB plug and cable. The speaker reaches 21.4 mm into the
 wall.
 
 | File | What it is | Print |

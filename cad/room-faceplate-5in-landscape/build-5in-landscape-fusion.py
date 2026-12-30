@@ -24,28 +24,29 @@ WALL = 2.5
 HW = 77.5                                     # bezel half width: left wall locates the glass
 TOP = 93.0                                    # glass 12 mm from the top; covers the top wall screw
 BOT = -93.0                                   # covers the bottom wall screw and its bosses
-WIN = (-56.4, LCD_Y - 32.25, 56.4, LCD_Y + 32.25)           # same window as the 5" landscape
+WIN = (-2.47 - 56.4, LCD_Y - 32.25, -2.47 + 56.4, LCD_Y + 32.25)   # centred on the glass (as the 7")
 PAN_Z = -2.48 + DZ                            # the screen's flat back pan (carrier presses its rim)
 CAR_T = 4.0
 OPEN = (-61.5, -79.0, 61.5, 79.0)             # wall opening
 CUT = (-56.0, -77.0, 56.0, 77.0)              # back plate cut-out (inside the opening)
 # the cut-out widened on the USB cable side (-X, left seen from the front) out to the
 # display carrier opening's edge, over the height of the carrier opening only
-USB_NOTCH = (-61.0, 3.5, -56.0 + 0.01, 67.0)
+USB_NOTCH = (-63.5, 3.5, -56.0 + 0.01, 67.0)
 
 
-# As built (checked on the first printed 5" faceplate), the screen's back-pan features,
-# its Pi standoffs and the Pi sit the other way round from the STEP's native top: the
-# Pi's USB/Ethernet end is on the LEFT seen from the front, the header at the top.
-# M() places the back pan, tabs and Pi standoffs that way; the glass frame and window
-# are unchanged (they fit as printed).
+# As built (checked on the printed faceplates): the screen sits the other way round
+# from the STEP's native top -- the Pi's USB/Ethernet end is on the LEFT seen from the
+# front, the header at the top -- and the glass is located by the bezel's glass frame,
+# which puts the screen centre 4.94 mm left of LCD_Y's X (the glass border is 4.94 mm
+# wider at one end). M() places the back pan, brackets and Pi standoffs that way.
+SHIFT_X = -4.94
 def M(xs, ys):
-    """native screen STEP coordinates -> model X, Y (pan features, as built)"""
-    return (ys, LCD_Y - xs)
+    """native screen STEP coordinates -> model X, Y (as built)"""
+    return (ys + SHIFT_X, LCD_Y - xs)
 
 
 PI_STANDOFFS = [M(x, y) for x in (-24.5, 24.5) for y in (-17.7, 40.3)]
-PI_BOX = (-41.2, LCD_Y - 28.0, 43.8, LCD_Y + 28.0)          # Pi 5, USB/Ethernet end towards -X (left)
+PI_BOX = (-41.2 + SHIFT_X, LCD_Y - 28.0, 43.8 + SHIFT_X, LCD_Y + 28.0)   # Pi 5, USB/Ethernet end towards -X (left)
 # the back pan's four raised mounting brackets (3 mm proud of the pan, M2.5 holes):
 # two run along the screen's length at one end, two across it at the other
 PAN_TABS = [(-28.3, -56.83, -22.7, -41.93), (22.7, -56.83, 28.3, -41.93),
@@ -338,13 +339,11 @@ def run(_context: str):
     s = sketch(zplane(cz), 'Carrier frame')
     poly(s, [(-66.0, -21.0), (-54.0, -21.0), (-54.0, -16.9), (54.0, -16.9), (54.0, -21.0), (66.0, -21.0),
              (66.0, 90.3), (55.0, 90.3), (55.0, 74.0), (-55.0, 74.0), (-55.0, 90.3), (-66.0, 90.3)])
-    # symmetric opening: it clears the pan's mounting brackets at both ends (the
-    # cross-wise pair reaches past the opening's top and bottom edges, hence the
-    # notches), so the screen fits either way round
-    poly(s, [(-61.0, 3.5), (-58.0, 3.5), (-58.0, 1.2), (-50.5, 1.2), (-50.5, 3.5),
-             (50.5, 3.5), (50.5, 1.2), (58.0, 1.2), (58.0, 3.5), (61.0, 3.5),
-             (61.0, 67.0), (58.0, 67.0), (58.0, 69.3), (50.5, 69.3), (50.5, 67.0),
-             (-50.5, 67.0), (-50.5, 69.3), (-58.0, 69.3), (-58.0, 67.0), (-61.0, 67.0)])
+    # opening as built: clears the pan's raised centre and the lengthwise brackets on
+    # the left (USB end), and the cross-wise brackets on the right, which reach past
+    # the opening's top and bottom edges (hence the notches)
+    poly(s, [(-63.5, 3.5), (45.5, 3.5), (45.5, 1.2), (53.2, 1.2), (53.2, 3.5), (56.0, 3.5),
+             (56.0, 67.0), (53.2, 67.0), (53.2, 69.3), (45.5, 69.3), (45.5, 67.0), (-63.5, 67.0)])
     car = ext(ring_profile(s), CAR_T, OP_NEW, 'Carrier frame').bodies.item(0)
     car.name = 'Display Carrier'
     s = sketch(zplane(cz), 'Carrier screw holes (M3, to bezel posts)')
