@@ -9,7 +9,7 @@ import adsk.core, adsk.fusion, math
 # Model: origin = wall-opening centre (midway between the wall screws), +Z out of
 # the wall, back plate on the wall at Z 0. The wall opening is an open metal mount,
 # 123 x 158 mm, about 90 mm deep to the far side's drywall.
-# Screen turned so its native top points left (-X): model (x, y) = (-ys, xs + LCD_Y),
+# Screen turned sideways; see M() below for how its back-pan features are placed,
 # Z = zs + 13.08 (glass front at Z 18). The Pi is on the screen's standoffs with its
 # USB/Ethernet ports facing the screen's native bottom (Raspberry Pi's instructions),
 # i.e. pointing right (+X) here, and sits in the top of the wall opening; the speaker
@@ -34,13 +34,22 @@ CUT = (-56.0, -77.0, 56.0, 77.0)              # back plate cut-out (inside the o
 USB_NOTCH = (-61.0, 3.5, -56.0 + 0.01, 67.0)
 
 
+# As built (checked on the first printed 5" faceplate), the screen's back-pan features,
+# its Pi standoffs and the Pi sit the other way round from the STEP's native top: the
+# Pi's USB/Ethernet end is on the LEFT seen from the front, the header at the top.
+# M() places the back pan, tabs and Pi standoffs that way; the glass frame and window
+# are unchanged (they fit as printed).
 def M(xs, ys):
-    """native screen STEP coordinates -> model X, Y"""
-    return (-ys, xs + LCD_Y)
+    """native screen STEP coordinates -> model X, Y (pan features, as built)"""
+    return (ys, LCD_Y - xs)
 
 
 PI_STANDOFFS = [M(x, y) for x in (-24.5, 24.5) for y in (-17.7, 40.3)]
-PI_BOX = (-43.8, LCD_Y - 28.0, 41.2, LCD_Y + 28.0)          # Pi 5, USB end towards +X
+PI_BOX = (-41.2, LCD_Y - 28.0, 43.8, LCD_Y + 28.0)          # Pi 5, USB/Ethernet end towards -X (left)
+# the back pan's four raised mounting brackets (3 mm proud of the pan, M2.5 holes):
+# two run along the screen's length at one end, two across it at the other
+PAN_TABS = [(-28.3, -56.83, -22.7, -41.93), (22.7, -56.83, 28.3, -41.93),
+            (-32.95, 51.52, -18.05, 57.12), (18.05, 51.52, 32.95, 57.12)]
 PI_ZTOP = -10.98 + DZ                                       # standoff ends = Pi board (Z 2.1)
 PI_ZBOT = -24.0                                             # Pi 5 + Amp4 Pro stack
 POSTS = [(60.0, 86.9), (-60.0, 86.9), (60.0, -16.5), (-60.0, -16.5)]
@@ -329,7 +338,12 @@ def run(_context: str):
     s = sketch(zplane(cz), 'Carrier frame')
     poly(s, [(-66.0, -21.0), (-54.0, -21.0), (-54.0, -16.9), (54.0, -16.9), (54.0, -21.0), (66.0, -21.0),
              (66.0, 90.3), (55.0, 90.3), (55.0, 74.0), (-55.0, 74.0), (-55.0, 90.3), (-66.0, 90.3)])
-    poly(s, [(-61.0, 3.5), (-58.0, 3.5), (-58.0, 1.2), (-50.5, 1.2), (-50.5, 3.5), (58.2, 3.5), (58.2, 67.0),
+    # symmetric opening: it clears the pan's mounting brackets at both ends (the
+    # cross-wise pair reaches past the opening's top and bottom edges, hence the
+    # notches), so the screen fits either way round
+    poly(s, [(-61.0, 3.5), (-58.0, 3.5), (-58.0, 1.2), (-50.5, 1.2), (-50.5, 3.5),
+             (50.5, 3.5), (50.5, 1.2), (58.0, 1.2), (58.0, 3.5), (61.0, 3.5),
+             (61.0, 67.0), (58.0, 67.0), (58.0, 69.3), (50.5, 69.3), (50.5, 67.0),
              (-50.5, 67.0), (-50.5, 69.3), (-58.0, 69.3), (-58.0, 67.0), (-61.0, 67.0)])
     car = ext(ring_profile(s), CAR_T, OP_NEW, 'Carrier frame').bodies.item(0)
     car.name = 'Display Carrier'
@@ -404,9 +418,10 @@ def run(_context: str):
     x1, y1 = M(35.98, -62.87)
     x2, y2 = M(-35.98, 60.87)
     ref('5in back pan', min(x1, x2), min(y1, y2), PAN_Z, max(x1, x2), max(y1, y2), 17.3)
-    for i, (xs, ys) in enumerate([(a, c) for a in (-25.5, 25.5) for c in (-49.38, 54.32)]):
-        x, y = M(xs, ys)
-        ref('5in boss %d' % (i + 1), x - 2.5, y - 2.5, -5.48 + DZ, x + 2.5, y + 2.5, PAN_Z)
+    for i, (ax, ay, bx_, by_) in enumerate(PAN_TABS):
+        x1, y1 = M(ax, ay)
+        x2, y2 = M(bx_, by_)
+        ref('5in pan bracket %d' % (i + 1), min(x1, x2), min(y1, y2), -5.48 + DZ, max(x1, x2), max(y1, y2), PAN_Z)
     for i, (x, y) in enumerate(PI_STANDOFFS):
         ref('5in Pi standoff %d' % (i + 1), x - 2.5, y - 2.5, PI_ZTOP, x + 2.5, y + 2.5, PAN_Z)
     ref('Pi 5 + Amp4 Pro', PI_BOX[0], PI_BOX[1], PI_ZBOT, PI_BOX[2], PI_BOX[3], PI_ZTOP)
