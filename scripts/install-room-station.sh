@@ -26,6 +26,13 @@
 #   ./install-room-station.sh --update      After 'git pull': install this
 #                                           version and refresh the kiosk and
 #                                           boot settings, keeping your answers
+#   ./install-room-station.sh --voice       Add (or update) the voice assistant:
+#                                           wake word on the panel, Whisper +
+#                                           OpenAI + Piper on Home Assistant
+#                                           (docs/voice-assistant.md)
+#   ./install-room-station.sh --voice off   Turn the voice assistant off
+#   ./install-room-station.sh --voice-key   Show the key Home Assistant asks
+#                                           for when adding the voice device
 #
 # After a full install the Pi reboots; a one-time service then finds the
 # speaker and mic, sets up echo cancellation and starts the intercom.
@@ -33,7 +40,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.20"
+SCRIPT_VERSION="2.21"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 ORIG_ARGS=("$@")   # kept for handing over to a newer checkout copy
 CONF="$HOME/.config/intercom-room.conf"
@@ -97,6 +104,7 @@ load_conf() {
 
 save_conf() {
   volume_api_defaults
+  voice_defaults
   mkdir -p "$(dirname "$CONF")"
   {
     echo "# Intercom station settings (written by intercom-room-setup v$SCRIPT_VERSION)"
@@ -122,6 +130,11 @@ save_conf() {
     printf 'VOLUME_API=%q\n'    "$VOLUME_API"
     printf 'VOLUME_PORT=%q\n'   "$VOLUME_PORT"
     printf 'VOLUME_TOKEN=%q\n'  "$VOLUME_TOKEN"
+    printf 'VOICE=%q\n'         "$VOICE"
+    printf 'VOICE_NAME=%q\n'    "$VOICE_NAME"
+    printf 'VOICE_WAKE=%q\n'    "$VOICE_WAKE"
+    printf 'VOICE_PORT=%q\n'    "$VOICE_PORT"
+    printf 'VOICE_LVA_REF=%q\n' "$VOICE_LVA_REF"
     if [[ -n ${AMP_DB:-} ]]; then printf 'AMP_DB=%q\n' "$AMP_DB"; fi
     if [[ -n ${BROWSER_ID:-} ]]; then printf 'BROWSER_ID=%q\n' "$BROWSER_ID"; fi
   } > "$CONF"
@@ -838,6 +851,330 @@ limit_amp() {
   fi
 }
 
+# ---------- voice assistant (optional) ----------------------------------------
+# Linux Voice Assistant (LVA, Open Home Foundation): listens for a wake word on
+# this panel with microWakeWord, then streams the request to Home Assistant
+# Assist, which runs speech-to-text (Whisper), the conversation agent (OpenAI)
+# and text-to-speech (Piper) and sends the reply back to be spoken here.
+# LVA looks like an ESPHome voice device to Home Assistant (port 6053).
+# It shares the echo-cancelled mic and speaker with the intercom, and a small
+# helper mutes the wake word while the panel is in an intercom call.
+# Set up with:  intercom-room-setup --voice      (docs/voice-assistant.md)
+LVA_REPO="https://github.com/OHF-Voice/linux-voice-assistant.git"
+LVA_DIR="$HOME/linux-voice-assistant"
+VOICE_DIR="$HOME/.config/intercom-voice"
+VOICE_BUILTIN="okay_nabu hey_jarvis hey_mycroft alexa okay_computer hey_home_assistant hey_luna hey_morgan choo_choo_homie"
+
+voice_defaults() {
+  VOICE=${VOICE:-no}
+  VOICE_NAME=${VOICE_NAME:-"${STATION_HOST:-$(hostname)} voice"}
+  VOICE_WAKE=${VOICE_WAKE:-okay_nabu}
+  VOICE_PORT=${VOICE_PORT:-6053}
+  VOICE_LVA_REF=${VOICE_LVA_REF:-latest}
+}
+
+# A wake word model by its ID: a built-in one, or one you copied to
+# ~/linux-voice-assistant/wakewords/custom/microwakeword/ (.tflite + .json).
+voice_model_exists() {
+  local d
+  [[ -d $LVA_DIR/wakewords ]] || return 0      # not cloned yet: checked later
+  for d in internal custom downloaded; do
+    [[ -f $LVA_DIR/wakewords/$d/microwakeword/$1.json || -f $LVA_DIR/wakewords/$d/openwakeword/$1.json ]] && return 0
+  done
+  return 1
+}
+
+ask_voice() {
+  voice_defaults
+  echo
+  echo "${c_bold}Voice assistant${c_off} - say a wake word, then ask Home Assistant (and OpenAI) anything."
+  echo "Speech is turned into text and back by Whisper and Piper on Home Assistant."
+  echo "Built-in wake words: $VOICE_BUILTIN"
+  echo "(A custom microWakeWord model works too - see docs/voice-assistant.md.)"
+  while :; do
+    VOICE_WAKE=$(ask "Wake word" "$VOICE_WAKE")
+    VOICE_WAKE=${VOICE_WAKE// /_}; VOICE_WAKE=${VOICE_WAKE,,}
+    voice_model_exists "$VOICE_WAKE" && break
+    warn "No wake word model '$VOICE_WAKE' in $LVA_DIR/wakewords - pick one from the list."
+  done
+  VOICE_NAME=$(ask "Name of this voice device in Home Assistant" "$VOICE_NAME")
+  VOICE=yes
+}
+
+install_lva() {
+  info "Installing Linux Voice Assistant (wake word on this panel, speech handled by Home Assistant)"
+  install_pkgs git build-essential libmpv-dev mpv python3-venv python3-dev libasound2-plugins pulseaudio-utils
+  python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' \
+    || die "Linux Voice Assistant needs Python 3.11 or newer (Pi OS Bookworm or later)."
+
+  if [[ -d $LVA_DIR/.git ]]; then
+    git -C "$LVA_DIR" fetch --quiet --tags origin || warn "Could not fetch Linux Voice Assistant updates - keeping the installed version."
+  else
+    git clone --quiet "$LVA_REPO" "$LVA_DIR" || die "Could not download Linux Voice Assistant from $LVA_REPO"
+  fi
+  local ref=$VOICE_LVA_REF have=""
+  if [[ $ref == latest ]]; then
+    ref=$(git -C "$LVA_DIR" tag --sort=-v:refname | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 || true)
+    [[ -n $ref ]] || ref=origin/main
+  fi
+  git -C "$LVA_DIR" -c advice.detachedHead=false checkout --quiet "$ref" || die "Linux Voice Assistant has no version '$ref'."
+  echo "Linux Voice Assistant version: $ref ($(git -C "$LVA_DIR" rev-parse --short HEAD))"
+
+  mkdir -p "$VOICE_DIR"
+  [[ -f $VOICE_DIR/installed-ref ]] && have=$(cat "$VOICE_DIR/installed-ref")
+  if [[ $have != "$(git -C "$LVA_DIR" rev-parse HEAD)" || ! -x $LVA_DIR/.venv/bin/python ]]; then
+    info "Building Linux Voice Assistant (a few minutes the first time)"
+    (cd "$LVA_DIR" && python3 script/setup) || die "Linux Voice Assistant setup failed - see the messages above."
+    git -C "$LVA_DIR" rev-parse HEAD > "$VOICE_DIR/installed-ref"
+  else
+    echo "Already built."
+  fi
+  voice_model_exists "$VOICE_WAKE" || {
+    warn "Wake word '$VOICE_WAKE' not found in this version - using okay_nabu."
+    VOICE_WAKE=okay_nabu
+  }
+}
+
+# One argument per word for the systemd ExecStart line (quotes and % escaped).
+systemd_quote() {
+  local a out=""
+  for a in "$@"; do
+    a=${a//\\/\\\\}; a=${a//\"/\\\"}; a=${a//%/%%}
+    out+=" \"$a\""
+  done
+  printf '%s' "${out# }"
+}
+
+write_voice_service() {
+  voice_defaults
+  mkdir -p "$UNIT_DIR" "$VOICE_DIR" "$HOME/.local/bin"
+  chmod 700 "$VOICE_DIR"
+  if [[ ${VOICE:-no} != yes ]]; then
+    systemctl --user disable --now intercom-voice.service intercom-voice-callguard.service 2>/dev/null || true
+    return 0
+  fi
+  [[ -x $LVA_DIR/.venv/bin/python ]] || die "Linux Voice Assistant is not installed. Run: $INSTALL_PATH --voice"
+  info "Writing the voice assistant services (wake word: $VOICE_WAKE, name: $VOICE_NAME)"
+
+  # Silent mute/unmute sounds: the call guard mutes the wake word at the start
+  # of every intercom call, and a chime in the call would be distracting.
+  python3 - "$VOICE_DIR/silence.wav" <<'PYEOF'
+import sys, wave
+with wave.open(sys.argv[1], "wb") as w:
+    w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
+    w.writeframes(b"\0\0" * 1600)
+PYEOF
+
+  # Mic: the echo-cancelled intercom mic, so the wake word and the stop word
+  # still work while the panel is talking. Speaker: the echo-cancelled
+  # speaker, so the assistant's own voice is removed from the mic.
+  local args
+  args=$(systemd_quote "$LVA_DIR/.venv/bin/python" -m linux_voice_assistant \
+    --name "$VOICE_NAME" \
+    --audio-input-device "Intercom mic" \
+    --audio-output-device "pulse/ec_sink" \
+    --wake-model "$VOICE_WAKE" \
+    --stop-model stop \
+    --preferences-file "$VOICE_DIR/preferences.json" \
+    --port "$VOICE_PORT" \
+    --enable-encryption \
+    --encryption-key-file "$VOICE_DIR/encryption.key" \
+    --mute-sound "$VOICE_DIR/silence.wav" \
+    --unmute-sound "$VOICE_DIR/silence.wav" \
+    --enable-sendspin-bridge 0 \
+    --peripheral-host 127.0.0.1)
+
+  cat > "$UNIT_DIR/intercom-voice.service" <<EOF
+# Written by intercom-room-setup v$SCRIPT_VERSION - change settings with: $INSTALL_PATH --voice
+[Unit]
+Description=Voice assistant (Linux Voice Assistant: wake word -> Home Assistant Assist)
+After=pipewire-pulse.service wireplumber.service network-online.target intercom-finish.service
+Wants=pipewire-pulse.service wireplumber.service
+
+[Service]
+WorkingDirectory=$LVA_DIR
+ExecStartPre=/bin/sh -c 'for i in \$\$(seq 1 60); do pactl list short sources | grep -q ec_source && exit 0; sleep 2; done; exit 1'
+ExecStart=$args
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+EOF
+
+  cat > "$HOME/.local/bin/intercom-voice-callguard" <<'PYEOF'
+#!/usr/bin/env python3
+"""Mutes the voice assistant's wake word while this panel is in an intercom call.
+
+Listens to baresip's events (ctrl_tcp, 127.0.0.1:4444) and tells Linux Voice
+Assistant to mute / unmute over its local peripheral API (127.0.0.1:6055/v1).
+Only unmutes what it muted itself: a mute set from Home Assistant (for example
+by do-not-disturb) is left alone.
+Runs with Linux Voice Assistant's own Python (it has the websockets package).
+"""
+import asyncio
+import json
+import logging
+
+from websockets.asyncio.client import connect
+
+BARESIP = ("127.0.0.1", 4444)
+LVA_URI = "ws://127.0.0.1:6055/v1"
+CALL_START = {"CALL_INCOMING", "CALL_OUTGOING", "CALL_RINGING", "CALL_PROGRESS",
+              "CALL_ANSWERED", "CALL_ESTABLISHED"}
+CALL_END = {"CALL_CLOSED"}
+
+logging.basicConfig(level=logging.INFO, format="%(message)s")
+log = logging.getLogger("callguard")
+
+
+class Guard:
+    def __init__(self):
+        self.calls = set()
+        self.ws = None
+        self.lva_muted = None      # mute state reported by LVA
+        self.we_muted = False      # we muted it for a call
+
+    async def apply(self):
+        if self.ws is None or self.lva_muted is None:
+            return
+        if self.calls and not self.we_muted:
+            if not self.lva_muted:
+                log.info("Intercom call - muting the wake word")
+                await self.ws.send(json.dumps({"command": "mute_mic"}))
+                self.we_muted = True
+        elif not self.calls and self.we_muted:
+            log.info("Call over - unmuting the wake word")
+            await self.ws.send(json.dumps({"command": "unmute_mic"}))
+            self.we_muted = False
+
+    async def lva_loop(self):
+        while True:
+            try:
+                async with connect(LVA_URI) as ws:
+                    await ws.send(json.dumps({"command": "peripheral_status", "data": {"status": "started"}}))
+                    await ws.send(json.dumps({"command": "peripheral_status", "data": {"status": "connected"}}))
+                    self.ws = ws
+                    log.info("Connected to the voice assistant")
+                    async for raw in ws:
+                        msg = json.loads(raw)
+                        ev, data = msg.get("event"), msg.get("data") or {}
+                        if ev in ("snapshot", "muted") and "muted" in data:
+                            self.lva_muted = bool(data["muted"])
+                            if not self.lva_muted and not self.calls:
+                                self.we_muted = False
+                            await self.apply()
+            except Exception as exc:  # LVA restarting: try again
+                log.debug("Voice assistant connection: %s", exc)
+            self.ws = None
+            self.lva_muted = None
+            await asyncio.sleep(3)
+
+    async def baresip_loop(self):
+        while True:
+            try:
+                reader, writer = await asyncio.open_connection(*BARESIP)
+                log.info("Connected to baresip")
+                while True:
+                    # netstring: <length>:<json>,
+                    size = int((await reader.readuntil(b":"))[:-1])
+                    body = await reader.readexactly(size)
+                    await reader.readexactly(1)
+                    msg = json.loads(body)
+                    if not msg.get("event"):
+                        continue
+                    kind = msg.get("type", "")
+                    call = msg.get("id") or msg.get("peeruri") or "call"
+                    if kind in CALL_START:
+                        self.calls.add(call)
+                    elif kind in CALL_END:
+                        self.calls.discard(call)
+                    else:
+                        continue
+                    await self.apply()
+            except Exception as exc:  # baresip restarting: no calls left
+                log.debug("baresip connection: %s", exc)
+            self.calls.clear()
+            await self.apply()
+            await asyncio.sleep(3)
+
+
+async def main():
+    g = Guard()
+    await asyncio.gather(g.lva_loop(), g.baresip_loop())
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+PYEOF
+  chmod 755 "$HOME/.local/bin/intercom-voice-callguard"
+
+  cat > "$UNIT_DIR/intercom-voice-callguard.service" <<EOF
+# Written by intercom-room-setup v$SCRIPT_VERSION
+[Unit]
+Description=Mute the voice assistant's wake word during intercom calls
+After=intercom-voice.service baresip.service
+Wants=intercom-voice.service
+
+[Service]
+ExecStart=$LVA_DIR/.venv/bin/python %h/.local/bin/intercom-voice-callguard
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+EOF
+  systemctl --user daemon-reload || true
+  systemctl --user enable intercom-voice.service intercom-voice-callguard.service 2>/dev/null || true
+  systemctl --user restart intercom-voice.service intercom-voice-callguard.service 2>/dev/null || true
+}
+
+# The key Home Assistant asks for when you add this panel's voice device.
+show_voice_key() {
+  local _
+  for _ in $(seq 1 15); do [[ -s $VOICE_DIR/encryption.key ]] && break; sleep 1; done
+  if [[ -s $VOICE_DIR/encryption.key ]]; then
+    # To the screen only, never into the log file.
+    if [[ ${1:-} == tty ]] && { : >/dev/tty; } 2>/dev/null; then
+      echo "     Encryption key for Home Assistant: $(cat "$VOICE_DIR/encryption.key")" >/dev/tty
+    elif [[ ${1:-} != tty ]]; then
+      echo "Encryption key for Home Assistant: $(cat "$VOICE_DIR/encryption.key")"
+    else
+      echo "     Show the encryption key with: $INSTALL_PATH --voice-key"
+    fi
+  else
+    warn "No encryption key yet - check: journalctl --user-unit intercom-voice -n 30"
+  fi
+}
+
+setup_voice() {
+  preflight
+  load_conf
+  voice_defaults
+  if [[ ${1:-} == off ]]; then
+    VOICE=no; save_conf; write_voice_service
+    echo "Voice assistant turned off (the files stay in $LVA_DIR; remove it with: rm -rf $LVA_DIR)."
+    echo "Also delete its device from Home Assistant: Settings > Devices & services > ESPHome."
+    return 0
+  fi
+  [[ -f $AUDIO_DONE ]] || warn "The intercom audio is not set up yet (run: $INSTALL_PATH --audio). The voice assistant waits for it."
+  # Clone first, so the wake word answer can be checked against the models.
+  exec > >(tee -a "$LOG") 2>&1
+  echo "---- $(date) : voice assistant setup v$SCRIPT_VERSION ----"
+  install_lva
+  ask_voice
+  save_conf
+  write_voice_service
+  echo
+  info "Voice assistant running. Next, in Home Assistant (docs/voice-assistant.md):"
+  echo "  1. Settings > Devices & services: '$VOICE_NAME' is discovered (ESPHome). Add it."
+  echo "     If it is not, add ESPHome by hand: host $(hostname -I 2>/dev/null | awk '{print $1}'), port $VOICE_PORT."
+  show_voice_key tty
+  echo "     (show it again any time with: $INSTALL_PATH --voice-key)"
+  echo "  2. On the device page, set Assistant to your Whisper + OpenAI + Piper assistant."
+  echo "  3. Say \"${VOICE_WAKE//_/ }\" and ask something."
+}
+
 # ---------- modes --------------------------------------------------------------
 preflight() {
   [[ $EUID -ne 0 ]] || die "Run this as your normal user (e.g. pi), not with sudo. It will ask for sudo when needed."
@@ -900,6 +1237,10 @@ update_station() {
   write_baresip_account
   systemctl --user restart baresip.service 2>/dev/null || true
   write_volume_api
+  if [[ ${VOICE:-no} == yes ]]; then
+    write_voice_service
+    echo "Voice assistant settings refreshed (update Linux Voice Assistant itself with: $INSTALL_PATH --voice)"
+  fi
   after=$(md5sum "$BOOTCFG" 2>/dev/null | cut -d' ' -f1)
   if [[ $before != "$after" ]]; then
     echo "Boot settings changed - reboot to apply: sudo reboot"
@@ -990,10 +1331,17 @@ reconfigure() {
 
   exec > >(tee -a "$LOG") 2>&1
   echo "---- $(date) : reconfigure $old_host/$old_ext -> $STATION_HOST/$SIP_EXT ----"
+  [[ ${VOICE_NAME:-} == "$old_host voice" ]] && VOICE_NAME="$STATION_HOST voice"
   save_conf
   write_baresip_account
   write_kiosk
   set_hostname
+  if [[ ${VOICE:-no} == yes ]]; then
+    # A cloned card must not reuse the voice device's identity or key.
+    rm -f "$VOICE_DIR/encryption.key" "$VOICE_DIR/preferences.json"
+    write_voice_service
+    echo "Voice assistant: add '$VOICE_NAME' in Home Assistant after the reboot ($INSTALL_PATH --voice-key shows its key)."
+  fi
 
   if yesno "Is this a cloned SD card? (regenerates SSH keys and machine ID - recommended for clones)" y; then
     info "Regenerating SSH host keys and machine ID"
@@ -1041,6 +1389,11 @@ show_status() {
   done
   if [[ ${VOLUME_API:-no} == yes ]]; then
     printf '  %-12s %s\n' volume-api "$(systemctl --user is-active intercom-volume.service 2>/dev/null || true) - http://$(hostname -I 2>/dev/null | awk '{print $1}'):${VOLUME_PORT:-8765}/volume (token: grep VOLUME_TOKEN $CONF)"
+  fi
+  if [[ ${VOICE:-no} == yes ]]; then
+    printf '  %-12s %s\n' voice "$(systemctl --user is-active intercom-voice.service 2>/dev/null || true) - '$VOICE_NAME', wake word ${VOICE_WAKE//_/ }, port $VOICE_PORT (call guard: $(systemctl --user is-active intercom-voice-callguard.service 2>/dev/null || true))"
+  else
+    printf '  %-12s %s\n' voice "off (add it with: $INSTALL_PATH --voice)"
   fi
   local vnc_listen
   vnc_listen=$(ss -ltnH 2>/dev/null | awk -v p=":${VNC_PORT:-5900}" '$4 ~ p"$" {print $4}' | head -n1)
@@ -1091,6 +1444,8 @@ case "${1:-}" in
                    PSU_5A=""; ask_psu; save_conf
                    exec > >(tee -a "$LOG") 2>&1; write_psu_limit
                    echo "Reboot to apply: sudo reboot" ;;
-  -h|--help)       sed -n '2,31p' "${BASH_SOURCE[0]}" ;;
+  --voice)         setup_voice "${2:-}" ;;
+  --voice-key)     load_conf; show_voice_key ;;
+  -h|--help)       sed -n '2,39p' "${BASH_SOURCE[0]}" ;;
   *)               die "Unknown option '$1'. Use --help." ;;
 esac

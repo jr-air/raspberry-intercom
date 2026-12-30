@@ -2,7 +2,7 @@
 
 A replacement for an M&S Systems MC602 wired home intercom: a touch-screen Raspberry Pi 5 in each room, reusing the existing in-wall wiring for power and Wi-Fi for audio, with Home Assistant and Asterisk on a hub.
 
-- **7 room stations:** Raspberry Pi 5 (4GB) + 7" or 5" Touch Display 2 in landscape, a HiFiBerry Amp4 Pro driving a PUI AS09008PO speaker, a USB mini mic dongle, hands-free calls with echo cancellation, and a Home Assistant dashboard.
+- **7 room stations:** Raspberry Pi 5 (4GB) + 7" or 5" Touch Display 2 in landscape, a HiFiBerry Amp4 Pro driving a PUI AS09008PO speaker, a USB mini mic dongle, hands-free calls with echo cancellation, and a Home Assistant dashboard. Optional voice assistant on any panel: a wake word, then Whisper, OpenAI and Piper through Home Assistant.
 - **Master:** Raspberry Pi 5 + 10.1" Touch Display 2 with a HiFiBerry Amp4 Pro, stereo speakers and a reSpeaker Flex USB mic array.
 - **Door:** ESP32-S3 with mic, speaker and button.
 - **Power:** 22V DC over one pair of the old intercom cable to each station. Each Amp4 Pro runs off it and powers its Pi, so there are no buck converters behind the screens.
@@ -14,6 +14,7 @@ A replacement for an M&S Systems MC602 wired home intercom: a touch-screen Raspb
 | [`docs/wiring.md`](docs/wiring.md) | Wiring diagrams: 22V power distribution, room station and master station |
 | [`docs/parts-list.md`](docs/parts-list.md) / [`.csv`](docs/parts-list.csv) | Full parts list with prices (about $3,013 total) |
 | [`docs/room-station-install.md`](docs/room-station-install.md) | Step-by-step software install for a room station |
+| [`docs/voice-assistant.md`](docs/voice-assistant.md) | Optional voice assistant: Linux Voice Assistant + microWakeWord on the panel, Whisper, OpenAI and Piper on Home Assistant |
 | [`docs/design-notes.md`](docs/design-notes.md) | Why it is built this way: power, audio, cooling, Pi vs ESP32 |
 | [`scripts/install-room-station.sh`](scripts/install-room-station.sh) | One-shot installer for a room station **or the master** (it asks which) |
 | [`hub/`](hub/) | Asterisk set-up on Home Assistant: panel extensions, intercom dialplan, REST user |
@@ -41,6 +42,7 @@ It asks for the room name, hostname, SIP extension and password, hub address and
 intercom-room-setup --status        # room, extension, services, temperature
 intercom-room-setup --reconfigure   # new room / hostname / extension (use on cloned cards)
 intercom-room-setup --audio         # re-detect speaker and mic
+intercom-room-setup --voice         # add the voice assistant (docs/voice-assistant.md)
 ```
 
 ## Status
@@ -53,4 +55,5 @@ intercom-room-setup --audio         # re-detect speaker and mic
 | Master faceplate | Designed: 3-piece print, checked against the 10.1" display STEP ([`cad/master-faceplate/`](cad/master-faceplate/)) |
 | Room panel dashboard | Done; call buttons log only until Asterisk is set up |
 | Hub setup (Home Assistant + Asterisk dialplan) | To do |
+| Voice assistant (wake word, Whisper, OpenAI, Piper) | Written ([`docs/voice-assistant.md`](docs/voice-assistant.md)); not yet tested on hardware |
 | Door station firmware | To do |

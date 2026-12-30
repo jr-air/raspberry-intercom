@@ -557,3 +557,16 @@ intercom-room-setup --rotate     # 90 for the landscape faceplate (270 if upside
 sudo reboot
 intercom-room-setup --audio      # finds the Amp4 Pro and the USB mic, caps the amp at -10 dB
 ```
+
+## Optional: voice assistant
+
+Any station can also be a voice assistant: a wake word on the panel (Linux Voice
+Assistant with microWakeWord), then Whisper, OpenAI and Piper on Home Assistant.
+Once the intercom works, run:
+
+```bash
+intercom-room-setup --voice
+```
+
+The full set-up, including the Home Assistant side, is in
+[voice-assistant.md](voice-assistant.md).

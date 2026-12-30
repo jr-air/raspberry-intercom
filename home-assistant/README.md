@@ -117,6 +117,14 @@ do-not-disturb switch. It adds:
 
 Copy both packages to `/config/packages/`, check the configuration and restart.
 
+### Voice assistant (`packages/intercom_voice.yaml`)
+
+For panels set up with `intercom-room-setup --voice` (wake word on the panel,
+Whisper, OpenAI and Piper on Home Assistant). The full set-up is in
+[docs/voice-assistant.md](../docs/voice-assistant.md). This package turns a
+panel's do-not-disturb into a mute of its voice assistant's wake word. The panel
+mutes the wake word itself during intercom calls.
+
 ## Set up
 
 1. **Helpers and scripts:** add to `configuration.yaml` (once):

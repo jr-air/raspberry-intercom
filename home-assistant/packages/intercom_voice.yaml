@@ -1,0 +1,50 @@
+# Voice assistant extras for the intercom panels (docs/voice-assistant.md).
+#
+# Each panel with the voice assistant (intercom-room-setup --voice) shows up in
+# Home Assistant as an ESPHome voice device named "<hostname> voice", e.g.
+# "intercom-room01 voice", with a Mute switch: switch.intercom_room01_voice_mute.
+#
+#   Do-not-disturb mutes the wake word    turning a panel's DND on mutes its
+#                                         voice assistant, turning it off unmutes it
+#
+# The panel itself mutes the wake word during intercom calls (the call guard
+# installed by --voice), so nothing is needed here for that.
+#
+# If you renamed a voice device, change its switch in the list below. Panels
+# without the voice assistant are skipped.
+
+automation:
+  - id: intercom_voice_dnd_mute
+    alias: Intercom - do-not-disturb mutes the voice assistant
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id:
+          - input_boolean.intercom_dnd_master
+          - input_boolean.intercom_dnd_room01
+          - input_boolean.intercom_dnd_room02
+          - input_boolean.intercom_dnd_room03
+          - input_boolean.intercom_dnd_room04
+          - input_boolean.intercom_dnd_room05
+          - input_boolean.intercom_dnd_gameroom
+          - input_boolean.intercom_dnd_backyard
+        to: ["on", "off"]
+    variables:
+      # DND switch -> that panel's voice assistant Mute switch
+      voice_mute:
+        input_boolean.intercom_dnd_master:   switch.intercom_main_voice_mute
+        input_boolean.intercom_dnd_room01:   switch.intercom_room01_voice_mute
+        input_boolean.intercom_dnd_room02:   switch.intercom_room02_voice_mute
+        input_boolean.intercom_dnd_room03:   switch.intercom_room03_voice_mute
+        input_boolean.intercom_dnd_room04:   switch.intercom_room04_voice_mute
+        input_boolean.intercom_dnd_room05:   switch.intercom_room05_voice_mute
+        input_boolean.intercom_dnd_gameroom: switch.intercom_gameroom_voice_mute
+        input_boolean.intercom_dnd_backyard: switch.intercom_backyard_voice_mute
+      target_switch: "{{ voice_mute.get(trigger.entity_id, '') }}"
+    conditions:
+      - condition: template
+        value_template: "{{ target_switch != '' and states(target_switch) in ['on', 'off'] }}"
+    actions:
+      - action: "switch.turn_{{ trigger.to_state.state }}"
+        target:
+          entity_id: "{{ target_switch }}"
