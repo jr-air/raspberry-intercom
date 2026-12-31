@@ -40,7 +40,7 @@
 # =============================================================================
 set -euo pipefail
 
-SCRIPT_VERSION="2.21"
+SCRIPT_VERSION="2.22"
 INSTALL_PATH="/usr/local/bin/intercom-room-setup"
 ORIG_ARGS=("$@")   # kept for handing over to a newer checkout copy
 CONF="$HOME/.config/intercom-room.conf"
@@ -1129,8 +1129,23 @@ EOF
   systemctl --user restart intercom-voice.service intercom-voice-callguard.service 2>/dev/null || true
 }
 
+# Home Assistant's discovery card names the device "lva-<MAC>", not by its
+# friendly name: take it from the service log, or work it out the same way.
+voice_device_id() {
+  local id iface
+  id=$(journalctl --user-unit intercom-voice.service -b --no-pager -o cat 2>/dev/null \
+       | sed -n 's/.*Device name: \(lva-[0-9a-f]*\).*/\1/p' | tail -n1)
+  if [[ -z $id ]]; then
+    iface=$(ip route show default 2>/dev/null | awk '{print $5; exit}')
+    [[ -n $iface && -r /sys/class/net/$iface/address ]] \
+      && id="lva-$(tr -d ':\n' < "/sys/class/net/$iface/address" | tr 'A-F' 'a-f')"
+  fi
+  printf '%s' "${id:-unknown}"
+}
+
 # The key Home Assistant asks for when you add this panel's voice device.
 show_voice_key() {
+  echo "Discovered in Home Assistant as: $(voice_device_id)  (becomes '$VOICE_NAME' once added)"
   local _
   for _ in $(seq 1 15); do [[ -s $VOICE_DIR/encryption.key ]] && break; sleep 1; done
   if [[ -s $VOICE_DIR/encryption.key ]]; then
@@ -1167,7 +1182,7 @@ setup_voice() {
   write_voice_service
   echo
   info "Voice assistant running. Next, in Home Assistant (docs/voice-assistant.md):"
-  echo "  1. Settings > Devices & services: '$VOICE_NAME' is discovered (ESPHome). Add it."
+  echo "  1. Settings > Devices & services: this panel is discovered as ESPHome '$(voice_device_id)'. Add it."
   echo "     If it is not, add ESPHome by hand: host $(hostname -I 2>/dev/null | awk '{print $1}'), port $VOICE_PORT."
   show_voice_key tty
   echo "     (show it again any time with: $INSTALL_PATH --voice-key)"
@@ -1391,7 +1406,7 @@ show_status() {
     printf '  %-12s %s\n' volume-api "$(systemctl --user is-active intercom-volume.service 2>/dev/null || true) - http://$(hostname -I 2>/dev/null | awk '{print $1}'):${VOLUME_PORT:-8765}/volume (token: grep VOLUME_TOKEN $CONF)"
   fi
   if [[ ${VOICE:-no} == yes ]]; then
-    printf '  %-12s %s\n' voice "$(systemctl --user is-active intercom-voice.service 2>/dev/null || true) - '$VOICE_NAME', wake word ${VOICE_WAKE//_/ }, port $VOICE_PORT (call guard: $(systemctl --user is-active intercom-voice-callguard.service 2>/dev/null || true))"
+    printf '  %-12s %s\n' voice "$(systemctl --user is-active intercom-voice.service 2>/dev/null || true) - '$VOICE_NAME', wake word ${VOICE_WAKE//_/ }, discovered as $(voice_device_id), port $VOICE_PORT (call guard: $(systemctl --user is-active intercom-voice-callguard.service 2>/dev/null || true))"
   else
     printf '  %-12s %s\n' voice "off (add it with: $INSTALL_PATH --voice)"
   fi

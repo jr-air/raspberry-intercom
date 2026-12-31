@@ -105,7 +105,7 @@ Copy [`home-assistant/packages/intercom_voice.yaml`](../home-assistant/packages/
    - **Name in Home Assistant:** `<hostname> voice` by default, for example `intercom-gameroom voice`. Keep this form, so that `intercom_voice.yaml` finds its Mute switch.
 
    At the end, it shows the **encryption key** that Home Assistant asks for. Show it again with `intercom-room-setup --voice-key`.
-3. In Home Assistant, **Settings > Devices & services**. The panel appears as a discovered **ESPHome** device. Select **Add** and paste the encryption key.
+3. In Home Assistant, **Settings > Devices & services**. The panel appears as a discovered **ESPHome** device named `lva-` plus its MAC address, for example `lva-2ccf67a1b2c3`, not by its name. `intercom-room-setup --voice-key` (and `--status`) on the panel shows which one is yours. Select **Add** on that card and paste the panel's encryption key. Once added, it takes the panel's name (`intercom-gameroom voice`).
    - If it isn't discovered, choose **Add integration > ESPHome**, then enter the panel's IP address and port `6053`.
 4. Open the new device's page. Set **Assistant** to **Intercom** (if it isn't your preferred assistant). You can also change **Wake Word 1** here, and add a **Wake Word 2**.
 5. Test: say "Okay Nabu", wait for the chime, then try:
